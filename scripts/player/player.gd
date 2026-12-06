@@ -376,7 +376,7 @@ func _on_sword_body_entered(body: Node2D) -> void:
 			sfx.play_heavy()
 		elif sfx.has_method("play_hit"):
 			sfx.play_hit()
-	_camera_shake(8.0, 0.2 if heavy else 3.0, 0.12)
+	_camera_shake(8.0 if heavy else 3.0, 0.2 if heavy else 0.12)
 	# take_damage(amount, from_direction, heavy, launch) on the enemy.
 	# Other bodies (if any) just get the basic two arguments.
 	if body.has_method("take_damage"):
