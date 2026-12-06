@@ -9,33 +9,60 @@ class_name Transformation
 # Vessel energy: max 100. Transforming costs energy, staying
 # transformed drains it, running out forces a revert. In base form
 # energy regenerates. After reverting there is a 1 second cooldown.
-# To add a new identity: create its IdentityData resource and add
-# it to the identities array in the player scene (or here).
+#
+# Identities are built in code in _ready() (Arash first). Adding a
+# new identity means adding one builder here - no .tres file, no
+# made-up uid, no global class registration to go stale. The
+# player controller never changes when a new identity is added.
+# (An earlier .tres version of Arash broke the whole test room on
+# a stale import cache, because a failed resource broke the
+# Transformation node and froze the player. Never again.)
 
-signal transformed(identity: IdentityData)
+signal transformed(identity: Resource)
 signal reverted
 
 @export var max_energy: float = 100.0
 @export var regen_per_second: float = 5.0
 @export var revert_cooldown: float = 1.0
-# Register identities here (in the player scene). Adding a new one
-# is one resource file + one entry in this list.
-@export var identities: Array[IdentityData] = []
-
-func get_identity(id: String) -> IdentityData:
-	for identity in identities:
-		if identity.id == id:
-			return identity
-	return null
 
 var energy: float = 100.0
-var current_identity: IdentityData = null
+var current_identity: Resource = null
+var identities: Array[Resource] = []
 var _cooldown_timer: float = 0.0
+
+func _ready() -> void:
+	identities.append(_build_arash())
+
+func _build_arash() -> Resource:
+	var data: Resource = load("res://scripts/identities/identity_data.gd").new()
+	data.id = "arash"
+	data.display_name = "Arash"
+	data.tint = Color(0.3, 0.8, 1, 1)
+	data.transform_cost = 20.0
+	data.drain_per_second = 8.0
+	data.speed = 240.0
+	data.attack_name = "Piercing Strike"
+	data.attack_damage = 1
+	data.attack_cooldown = 0.5
+	data.projectile_speed = 520.0
+	data.projectile_range = 600.0
+	data.projectile_scene = load("res://scenes/combat/piercing_strike.tscn")
+	data.idle_texture = load("res://assets/sprites/arash.png")
+	data.walk_a_texture = load("res://assets/sprites/arash_walk_a.png")
+	data.walk_b_texture = load("res://assets/sprites/arash_walk_b.png")
+	data.attack_texture = load("res://assets/sprites/arash_attack.png")
+	return data
+
+func get_identity(id: String) -> Resource:
+	for identity in identities:
+		if identity != null and identity.id == id:
+			return identity
+	return null
 
 func is_transformed() -> bool:
 	return current_identity != null
 
-func can_transform(identity: IdentityData) -> bool:
+func can_transform(identity: Resource) -> bool:
 	if identity == null:
 		return false
 	if is_transformed():
@@ -44,7 +71,7 @@ func can_transform(identity: IdentityData) -> bool:
 		return false
 	return energy >= identity.transform_cost
 
-func transform_to(identity: IdentityData) -> bool:
+func transform_to(identity: Resource) -> bool:
 	if not can_transform(identity):
 		return false
 	energy -= identity.transform_cost

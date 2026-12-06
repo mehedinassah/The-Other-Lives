@@ -98,7 +98,7 @@ var _spawn_position: Vector2 = Vector2.ZERO
 @onready var hp_label: Label = $HpLabel
 @onready var parry_label: Label = $ParryLabel
 @onready var vessel_label: Label = $VesselLabel
-@onready var transformation: Node = $Transformation
+@onready var transformation: Node = get_node_or_null("Transformation")
 
 func _ready() -> void:
 	health = max_health
@@ -113,6 +113,12 @@ func _ready() -> void:
 
 func is_attacking() -> bool:
 	return _attack_timer > 0.0
+
+func _has_transformation() -> bool:
+	return transformation != null and transformation.has_method("is_transformed")
+
+func _is_transformed() -> bool:
+	return _has_transformation() and transformation.is_transformed()
 
 # Stage 5 helpers: sparks / hit-stop / sound / camera shake.
 func _fx() -> Node:
@@ -176,7 +182,7 @@ func _physics_process(delta: float) -> void:
 
 	# Phase 2 - transform (F). Costs Vessel energy, drains while
 	# transformed, reverts automatically at 0. Press F again to revert.
-	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching:
+	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching and _has_transformation():
 		if transformation.is_transformed():
 			transformation.revert()
 		else:
@@ -239,7 +245,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
 			var move_speed: float = speed
-			if transformation.is_transformed():
+			if _is_transformed():
 				move_speed = transformation.current_identity.speed
 			velocity.x = move_toward(velocity.x, direction * move_speed, acceleration * delta)
 			facing = 1.0 if direction > 0.0 else -1.0
@@ -248,7 +254,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
 		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking and not is_crouching:
-			if transformation.is_transformed():
+			if _is_transformed():
 				_fire_identity_attack()
 			else:
 				_start_attack()
@@ -268,7 +274,7 @@ func _update_collision_shape() -> void:
 
 func _identity_texture(kind: String) -> Texture2D:
 	# When transformed, use the identity's sprites if it has them.
-	if transformation.is_transformed():
+	if _is_transformed():
 		var identity: Resource = transformation.current_identity
 		if identity != null:
 			if kind == "walk_a" and identity.walk_a_texture != null:
@@ -337,6 +343,9 @@ func _show_transform_fx(identity: Resource) -> void:
 	_parry_label_timer = 1.0
 
 func _update_vessel_label() -> void:
+	if not _has_transformation():
+		vessel_label.text = "Vessel: --"
+		return
 	if transformation.is_transformed():
 		vessel_label.text = "%s: %d" % [transformation.current_identity.display_name.to_upper(), int(transformation.energy)]
 	else:
@@ -543,7 +552,8 @@ func _stun_nearest_enemy(duration: float) -> void:
 
 func _die() -> void:
 	is_dead = true
-	transformation.revert()
+	if _has_transformation():
+		transformation.revert()
 	_death_timer = 0.8
 	is_dodging = false
 	is_blocking = false
@@ -571,7 +581,8 @@ func _respawn() -> void:
 	_invuln_timer = 1.0
 	_land_timer = 0.0
 	parry_label.text = ""
-	transformation.revert()
+	if _has_transformation():
+		transformation.revert()
 	sprite.texture = IDLE_TEX
 	sprite.position = Vector2(0, -24)
 	sprite.scale = Vector2(facing, 1.0)
