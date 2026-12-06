@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -7,8 +7,16 @@
 [ext_resource type="Script" path="res://scripts/effects/sfx.gd" id="5_sfx"]
 [ext_resource type="Script" path="res://scripts/levels/checkpoint.gd" id="6_checkpoint"]
 [ext_resource type="Texture2D" path="res://assets/sprites/gate.png" id="7_gate"]
-[ext_resource type="Texture2D" path="res://assets/sprites/pillar.png" id="8_pillar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/banner_pillar.png" id="8_pillar"]
 [ext_resource type="Texture2D" path="res://assets/sprites/moon.png" id="9_moon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sky.png" id="10_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruins.png" id="11_ruins"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torch.png" id="12_torch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vine.png" id="13_vine"]
+[ext_resource type="Texture2D" path="res://assets/sprites/floor_stone.png" id="14_floor"]
+[ext_resource type="Texture2D" path="res://assets/sprites/platform_stone.png" id="15_platform"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero/idle_1.png" id="16_portrait"]
+[ext_resource type="Script" path="res://scripts/levels/hud.gd" id="17_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1200, 64)
@@ -24,30 +32,42 @@ size = Vector2(32, 96)
 
 [node name="Threshold" type="Node2D"]
 
-[node name="Background" type="ColorRect" parent="."]
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 2560.0
-offset_bottom = 720.0
-color = Color(0.07, 0.08, 0.14, 1)
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
-[node name="Pillar1" type="Sprite2D" parent="."]
-position = Vector2(320, 592)
+[node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0, 0)
+
+[node name="Sky" type="Sprite2D" parent="ParallaxBackground/SkyLayer"]
+position = Vector2(640, 360)
+texture_filter = 0
+texture = ExtResource("10_sky")
+
+[node name="RuinsLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.3, 0)
+motion_mirroring = Vector2(2048, 0)
+
+[node name="Ruins" type="Sprite2D" parent="ParallaxBackground/RuinsLayer"]
+position = Vector2(1024, 500)
+texture_filter = 0
+texture = ExtResource("11_ruins")
+
+[node name="BannerPillar1" type="Sprite2D" parent="."]
+position = Vector2(320, 576)
 texture_filter = 0
 texture = ExtResource("8_pillar")
 
-[node name="Pillar2" type="Sprite2D" parent="."]
-position = Vector2(1050, 592)
+[node name="BannerPillar2" type="Sprite2D" parent="."]
+position = Vector2(1050, 576)
 texture_filter = 0
 texture = ExtResource("8_pillar")
 
-[node name="Pillar3" type="Sprite2D" parent="."]
-position = Vector2(1750, 592)
+[node name="BannerPillar3" type="Sprite2D" parent="."]
+position = Vector2(1750, 576)
 texture_filter = 0
 texture = ExtResource("8_pillar")
 
-[node name="Pillar4" type="Sprite2D" parent="."]
-position = Vector2(2250, 592)
+[node name="BannerPillar4" type="Sprite2D" parent="."]
+position = Vector2(2250, 576)
 texture_filter = 0
 texture = ExtResource("8_pillar")
 
@@ -72,6 +92,36 @@ texture_filter = 0
 texture = ExtResource("8_pillar")
 modulate = Color(0.45, 0.45, 0.55, 1)
 
+[node name="Torch1" type="Sprite2D" parent="."]
+position = Vector2(200, 624)
+texture_filter = 0
+texture = ExtResource("12_torch")
+
+[node name="Torch2" type="Sprite2D" parent="."]
+position = Vector2(1000, 624)
+texture_filter = 0
+texture = ExtResource("12_torch")
+
+[node name="Torch3" type="Sprite2D" parent="."]
+position = Vector2(2000, 624)
+texture_filter = 0
+texture = ExtResource("12_torch")
+
+[node name="Vine1" type="Sprite2D" parent="."]
+position = Vector2(350, 540)
+texture_filter = 0
+texture = ExtResource("13_vine")
+
+[node name="Vine2" type="Sprite2D" parent="."]
+position = Vector2(1080, 540)
+texture_filter = 0
+texture = ExtResource("13_vine")
+
+[node name="Vine3" type="Sprite2D" parent="."]
+position = Vector2(2280, 540)
+texture_filter = 0
+texture = ExtResource("13_vine")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(160, 500)
 
@@ -86,10 +136,11 @@ script = ExtResource("3_camera")
 level_width = 2560.0
 
 [node name="Moon" type="Sprite2D" parent="Camera2D"]
-position = Vector2(-480, -230)
+position = Vector2(380, -230)
+scale = Vector2(2, 2)
 texture_filter = 0
 texture = ExtResource("9_moon")
-modulate = Color(0.9, 0.9, 1, 0.85)
+modulate = Color(0.9, 0.9, 1, 0.9)
 
 [node name="ImpactFX" type="Node2D" parent="." groups=["impact_fx"]]
 script = ExtResource("4_fx")
@@ -97,32 +148,17 @@ script = ExtResource("4_fx")
 [node name="SFX" type="Node" parent="." groups=["sfx"]]
 script = ExtResource("5_sfx")
 
-[node name="FloorEdgeLeft" type="ColorRect" parent="."]
-offset_left = 0.0
-offset_top = 654.0
-offset_right = 1200.0
-offset_bottom = 660.0
-color = Color(0.4, 0.42, 0.5, 1)
-
-[node name="FloorEdgeRight" type="ColorRect" parent="."]
-offset_left = 1280.0
-offset_top = 654.0
-offset_right = 2560.0
-offset_bottom = 660.0
-color = Color(0.4, 0.42, 0.5, 1)
-
 [node name="FloorLeft" type="StaticBody2D" parent="."]
 position = Vector2(600, 688)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FloorLeft"]
 shape = SubResource("RectangleShape2D_floor_left")
 
-[node name="Visual" type="ColorRect" parent="FloorLeft"]
-offset_left = -600.0
-offset_top = -32.0
-offset_right = 600.0
-offset_bottom = 32.0
-color = Color(0.22, 0.24, 0.3, 1)
+[node name="Visual" type="Sprite2D" parent="FloorLeft"]
+region_enabled = true
+region_rect = Rect2(0, 0, 1200, 64)
+texture_filter = 0
+texture = ExtResource("14_floor")
 
 [node name="FloorRight" type="StaticBody2D" parent="."]
 position = Vector2(1920, 688)
@@ -130,12 +166,11 @@ position = Vector2(1920, 688)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FloorRight"]
 shape = SubResource("RectangleShape2D_floor_right")
 
-[node name="Visual" type="ColorRect" parent="FloorRight"]
-offset_left = -640.0
-offset_top = -32.0
-offset_right = 640.0
-offset_bottom = 32.0
-color = Color(0.22, 0.24, 0.3, 1)
+[node name="Visual" type="Sprite2D" parent="FloorRight"]
+region_enabled = true
+region_rect = Rect2(1280, 0, 1280, 64)
+texture_filter = 0
+texture = ExtResource("14_floor")
 
 [node name="PlatformA" type="StaticBody2D" parent="."]
 position = Vector2(450, 560)
@@ -143,12 +178,9 @@ position = Vector2(450, 560)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA"]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="Visual" type="ColorRect" parent="PlatformA"]
-offset_left = -100.0
-offset_top = -12.0
-offset_right = 100.0
-offset_bottom = 12.0
-color = Color(0.3, 0.32, 0.4, 1)
+[node name="Visual" type="Sprite2D" parent="PlatformA"]
+texture_filter = 0
+texture = ExtResource("15_platform")
 
 [node name="PlatformB" type="StaticBody2D" parent="."]
 position = Vector2(850, 470)
@@ -156,12 +188,9 @@ position = Vector2(850, 470)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB"]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="Visual" type="ColorRect" parent="PlatformB"]
-offset_left = -100.0
-offset_top = -12.0
-offset_right = 100.0
-offset_bottom = 12.0
-color = Color(0.3, 0.32, 0.4, 1)
+[node name="Visual" type="Sprite2D" parent="PlatformB"]
+texture_filter = 0
+texture = ExtResource("15_platform")
 
 [node name="PlatformC" type="StaticBody2D" parent="."]
 position = Vector2(1450, 560)
@@ -169,12 +198,9 @@ position = Vector2(1450, 560)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformC"]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="Visual" type="ColorRect" parent="PlatformC"]
-offset_left = -100.0
-offset_top = -12.0
-offset_right = 100.0
-offset_bottom = 12.0
-color = Color(0.3, 0.32, 0.4, 1)
+[node name="Visual" type="Sprite2D" parent="PlatformC"]
+texture_filter = 0
+texture = ExtResource("15_platform")
 
 [node name="PlatformD" type="StaticBody2D" parent="."]
 position = Vector2(1900, 470)
@@ -182,12 +208,9 @@ position = Vector2(1900, 470)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD"]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="Visual" type="ColorRect" parent="PlatformD"]
-offset_left = -100.0
-offset_top = -12.0
-offset_right = 100.0
-offset_bottom = 12.0
-color = Color(0.3, 0.32, 0.4, 1)
+[node name="Visual" type="Sprite2D" parent="PlatformD"]
+texture_filter = 0
+texture = ExtResource("15_platform")
 
 [node name="PlatformE" type="StaticBody2D" parent="."]
 position = Vector2(2250, 560)
@@ -195,12 +218,9 @@ position = Vector2(2250, 560)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformE"]
 shape = SubResource("RectangleShape2D_platform")
 
-[node name="Visual" type="ColorRect" parent="PlatformE"]
-offset_left = -100.0
-offset_top = -12.0
-offset_right = 100.0
-offset_bottom = 12.0
-color = Color(0.3, 0.32, 0.4, 1)
+[node name="Visual" type="Sprite2D" parent="PlatformE"]
+texture_filter = 0
+texture = ExtResource("15_platform")
 
 [node name="Checkpoint" type="Area2D" parent="."]
 position = Vector2(1320, 600)
@@ -237,6 +257,51 @@ offset_right = 2520.0
 offset_bottom = 460.0
 text = "THE GATE"
 horizontal_alignment = 1
+
+[node name="HUD" type="CanvasLayer" parent="." groups=["hud"]]
+script = ExtResource("17_hud")
+
+[node name="PortraitFrame" type="ColorRect" parent="HUD"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 66.0
+offset_bottom = 66.0
+color = Color(0.15, 0.18, 0.3, 0.9)
+
+[node name="Portrait" type="Sprite2D" parent="HUD"]
+position = Vector2(40, 40)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("16_portrait")
+
+[node name="HPBarBG" type="ColorRect" parent="HUD"]
+offset_left = 68.0
+offset_top = 28.0
+offset_right = 212.0
+offset_bottom = 44.0
+color = Color(0.1, 0.12, 0.2, 0.85)
+
+[node name="HPBar" type="ColorRect" parent="HUD"]
+offset_left = 70.0
+offset_top = 30.0
+offset_right = 210.0
+offset_bottom = 42.0
+color = Color(0.25, 0.65, 1, 1)
+
+[node name="HPLabel" type="Label" parent="HUD"]
+offset_left = 68.0
+offset_top = 48.0
+offset_right = 140.0
+offset_bottom = 68.0
+text = "HP: 5"
+
+[node name="GateTitle" type="Label" parent="HUD"]
+offset_left = 1120.0
+offset_top = 20.0
+offset_right = 1260.0
+offset_bottom = 44.0
+text = "THE GATE"
+horizontal_alignment = 2
 
 [node name="Instructions" type="Label" parent="."]
 offset_left = 32.0

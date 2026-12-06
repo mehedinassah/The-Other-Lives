@@ -44,16 +44,58 @@ class_name Player
 
 enum AttackType { HORIZONTAL, UPWARD, DOWNWARD, HEAVY }
 
-const IDLE_TEX: Texture2D = preload("res://assets/sprites/player.png")
-const WALK_A_TEX: Texture2D = preload("res://assets/sprites/player_walk_a.png")
-const WALK_B_TEX: Texture2D = preload("res://assets/sprites/player_walk_b.png")
-const JUMP_TEX: Texture2D = preload("res://assets/sprites/player_jump.png")
-const FALL_TEX: Texture2D = preload("res://assets/sprites/player_fall.png")
-const CROUCH_TEX: Texture2D = preload("res://assets/sprites/player_crouch.png")
-const DODGE_TEX: Texture2D = preload("res://assets/sprites/player_dodge.png")
-const ATTACK_TEX: Texture2D = preload("res://assets/sprites/player_attack.png")
-const HURT_TEX: Texture2D = preload("res://assets/sprites/player_hurt.png")
-const DEAD_TEX: Texture2D = preload("res://assets/sprites/player_dead.png")
+# Hero frames, cut from the sprite sheet the user provided
+# (dark navy armor, gold trim, red visor, katana on back).
+# Idle / walk / run: 6 frames each. Attack 1 (horizontal): 4 frames.
+# Attack 2 (overhead, used for heavy): 5 frames.
+const IDLE_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/idle_1.png"),
+	preload("res://assets/sprites/hero/idle_2.png"),
+	preload("res://assets/sprites/hero/idle_3.png"),
+	preload("res://assets/sprites/hero/idle_4.png"),
+	preload("res://assets/sprites/hero/idle_5.png"),
+	preload("res://assets/sprites/hero/idle_6.png"),
+]
+const WALK_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/walk_1.png"),
+	preload("res://assets/sprites/hero/walk_2.png"),
+	preload("res://assets/sprites/hero/walk_3.png"),
+	preload("res://assets/sprites/hero/walk_4.png"),
+	preload("res://assets/sprites/hero/walk_5.png"),
+	preload("res://assets/sprites/hero/walk_6.png"),
+]
+const RUN_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/run_1.png"),
+	preload("res://assets/sprites/hero/run_2.png"),
+	preload("res://assets/sprites/hero/run_3.png"),
+	preload("res://assets/sprites/hero/run_4.png"),
+	preload("res://assets/sprites/hero/run_5.png"),
+	preload("res://assets/sprites/hero/run_6.png"),
+]
+const ATTACK1_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/attack1_1.png"),
+	preload("res://assets/sprites/hero/attack1_2.png"),
+	preload("res://assets/sprites/hero/attack1_3.png"),
+	preload("res://assets/sprites/hero/attack1_4.png"),
+]
+const ATTACK2_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/attack2_1.png"),
+	preload("res://assets/sprites/hero/attack2_2.png"),
+	preload("res://assets/sprites/hero/attack2_3.png"),
+	preload("res://assets/sprites/hero/attack2_4.png"),
+	preload("res://assets/sprites/hero/attack2_5.png"),
+]
+const JUMP_TEX: Texture2D = preload("res://assets/sprites/hero/jump.png")
+const FALL_TEX: Texture2D = preload("res://assets/sprites/hero/fall.png")
+const CROUCH_TEX: Texture2D = preload("res://assets/sprites/hero/crouch.png")
+const DODGE_TEX: Texture2D = preload("res://assets/sprites/hero/dodge.png")
+const HURT_TEX: Texture2D = preload("res://assets/sprites/hero/hurt.png")
+const DEAD_TEX: Texture2D = preload("res://assets/sprites/hero/dead.png")
+# Backwards-compatible names used by the old animation code.
+const IDLE_TEX: Texture2D = preload("res://assets/sprites/hero/idle_1.png")
+const WALK_A_TEX: Texture2D = preload("res://assets/sprites/hero/walk_1.png")
+const WALK_B_TEX: Texture2D = preload("res://assets/sprites/hero/walk_4.png")
+const ATTACK_TEX: Texture2D = preload("res://assets/sprites/hero/attack1_3.png")
 
 var health: int = 5
 var facing: float = 1.0
@@ -82,6 +124,8 @@ var _parry_label_timer: float = 0.0
 var _half_damage_accum: float = 0.0
 var _anim_timer: float = 0.0
 var _walk_frame: bool = false
+var _anim_name: String = ""
+var _anim_frame: int = 0
 var _land_timer: float = 0.0
 var _death_timer: float = 0.0
 var _was_in_air: bool = false
@@ -287,6 +331,18 @@ func _identity_texture(kind: String) -> Texture2D:
 				return identity.idle_texture
 	return null
 
+func _play_frames(frames: Array, frame_time: float, delta: float, anim_name: String) -> void:
+	# Cycle through a frame array. Switching animation resets to frame 0.
+	if _anim_name != anim_name:
+		_anim_name = anim_name
+		_anim_frame = 0
+		_anim_timer = frame_time
+	_anim_timer -= delta
+	if _anim_timer <= 0.0:
+		_anim_timer = frame_time
+		_anim_frame = (_anim_frame + 1) % frames.size()
+	sprite.texture = frames[_anim_frame]
+
 func _update_animation(delta: float) -> void:
 	sprite.position = Vector2(0, -24)
 	if is_dead:
@@ -299,29 +355,29 @@ func _update_animation(delta: float) -> void:
 		return
 	sprite.scale = Vector2(facing, 1.0)
 	if is_dodging:
-		sprite.texture = DODGE_TEX
+		_play_frames(RUN_FRAMES, 0.05, delta, "dodge")
 	elif _attack_timer > 0.0:
-		sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
+		if _is_transformed():
+			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
+		elif _attack_type == AttackType.HEAVY:
+			_play_frames(ATTACK2_FRAMES, 0.05, delta, "attack2")
+		else:
+			_play_frames(ATTACK1_FRAMES, 0.04, delta, "attack1")
 	elif _flash_timer > 0.0:
 		sprite.texture = HURT_TEX
 	elif is_blocking:
-		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
+		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_FRAMES[0]
 	elif is_crouching:
 		sprite.texture = CROUCH_TEX
 	elif not is_on_floor():
 		sprite.texture = JUMP_TEX if velocity.y < 0.0 else FALL_TEX
 	elif absf(velocity.x) > 20.0:
-		_anim_timer -= delta
-		if _anim_timer <= 0.0:
-			_anim_timer = 0.12
-			_walk_frame = not _walk_frame
-			if _walk_frame:
-				sprite.texture = _identity_texture("walk_a") if _identity_texture("walk_a") != null else WALK_A_TEX
-			else:
-				sprite.texture = _identity_texture("walk_b") if _identity_texture("walk_b") != null else WALK_B_TEX
+		if _is_transformed():
+			_play_frames(WALK_FRAMES, 0.1, delta, "walk")
+		else:
+			_play_frames(WALK_FRAMES, 0.1, delta, "walk")
 	else:
-		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
-		_anim_timer = 0.0
+		_play_frames(IDLE_FRAMES, 0.18, delta, "idle")
 
 func _is_any_enemy_striking() -> bool:
 	for enemy in get_tree().get_nodes_in_group("enemy"):

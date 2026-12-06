@@ -47,10 +47,10 @@ func _build_arash() -> Resource:
 	data.projectile_speed = 520.0
 	data.projectile_range = 600.0
 	data.projectile_scene = load("res://scenes/combat/piercing_strike.tscn")
-	data.idle_texture = load("res://assets/sprites/arash.png")
-	data.walk_a_texture = load("res://assets/sprites/arash_walk_a.png")
-	data.walk_b_texture = load("res://assets/sprites/arash_walk_b.png")
-	data.attack_texture = load("res://assets/sprites/arash_attack.png")
+	data.idle_texture = load("res://assets/sprites/hero/arash_idle.png")
+	data.walk_a_texture = load("res://assets/sprites/hero/arash_walk_a.png")
+	data.walk_b_texture = load("res://assets/sprites/hero/arash_walk_b.png")
+	data.attack_texture = load("res://assets/sprites/hero/arash_attack.png")
 	return data
 
 func get_identity(id: String) -> Resource:
