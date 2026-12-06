@@ -71,6 +71,18 @@ var _walk_frame: bool = false
 func is_striking() -> bool:
 	return attack_area.monitoring
 
+# Stage 5 helpers: sparks / hit-stop / sound / camera shake.
+func _fx() -> Node:
+	return get_tree().get_first_node_in_group("impact_fx")
+
+func _sfx() -> Node:
+	return get_tree().get_first_node_in_group("sfx")
+
+func _camera_shake(strength: float, duration: float) -> void:
+	var camera: Node = get_tree().get_first_node_in_group("camera")
+	if camera != null and camera.has_method("shake"):
+		camera.shake(strength, duration)
+
 func stun(duration: float) -> void:
 	# Called by a successful player parry. Interrupts the attack
 	# and leaves the swordsman vulnerable.
@@ -269,6 +281,9 @@ func _start_strike() -> void:
 	attack_area.monitoring = true
 	attack_visual.visible = true
 	visual.modulate = Color(1, 0.55, 0.2, 1)
+	var sfx: Node = _sfx()
+	if sfx != null and sfx.has_method("play_swing"):
+		sfx.play_swing()
 	_set_state(State.ATTACK, float(_attack_data["strike"]))
 
 func _end_strike() -> void:
@@ -288,6 +303,25 @@ func _on_attack_body_entered(body: Node2D) -> void:
 		return
 	_hit_bodies.append(body)
 	var direction: float = 1.0 if body.global_position.x > global_position.x else -1.0
+	# Stage 5: sparks and sound at the hit point.
+	var fx: Node = _fx()
+	var sfx: Node = _sfx()
+	if body.get("is_blocking") == true:
+		if fx != null:
+			fx.burst(body.global_position + Vector2(0, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
+			fx.hit_stop(0.03)
+		if sfx != null and sfx.has_method("play_block"):
+			sfx.play_block()
+	else:
+		if fx != null:
+			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
+			fx.hit_stop(0.05)
+		if sfx != null:
+			if _attack_kind == AttackKind.OVERHEAD and sfx.has_method("play_heavy"):
+				sfx.play_heavy()
+			elif sfx.has_method("play_hit"):
+				sfx.play_hit()
+		_camera_shake(4.0, 0.15)
 	# If the player blocked an overhead, the swordsman is stunned after.
 	if body.get("is_blocking") == true:
 		if _attack_kind == AttackKind.OVERHEAD:
@@ -302,6 +336,12 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 		visual.modulate = Color(1.8, 1.8, 1.8, 1)
 		_flash_timer = 0.12
 		velocity.x = from_direction * 60.0
+		var fx: Node = _fx()
+		if fx != null:
+			fx.burst(global_position + Vector2(0, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
+		var sfx: Node = _sfx()
+		if sfx != null and sfx.has_method("play_block"):
+			sfx.play_block()
 		return
 	# Stunned: vulnerable, double damage.
 	if state == State.STUNNED:

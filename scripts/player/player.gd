@@ -112,6 +112,18 @@ func _ready() -> void:
 func is_attacking() -> bool:
 	return _attack_timer > 0.0
 
+# Stage 5 helpers: sparks / hit-stop / sound / camera shake.
+func _fx() -> Node:
+	return get_tree().get_first_node_in_group("impact_fx")
+
+func _sfx() -> Node:
+	return get_tree().get_first_node_in_group("sfx")
+
+func _camera_shake(strength: float, duration: float) -> void:
+	var camera: Node = get_tree().get_first_node_in_group("camera")
+	if camera != null and camera.has_method("shake"):
+		camera.shake(strength, duration)
+
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		_death_timer -= delta
@@ -327,6 +339,9 @@ func _start_attack() -> void:
 
 	sword_area.monitoring = true
 	sword_visual.visible = true
+	var sfx: Node = _sfx()
+	if sfx != null and sfx.has_method("play_swing"):
+		sfx.play_swing()
 
 func _end_attack() -> void:
 	sword_area.monitoring = false
@@ -346,6 +361,22 @@ func _on_sword_body_entered(body: Node2D) -> void:
 	_attack_hit = true
 	var heavy: bool = _attack_type == AttackType.HEAVY
 	var launch: bool = _attack_type == AttackType.UPWARD
+	# Stage 5: sparks, hit-stop, sound, shake at the hit point.
+	var fx: Node = _fx()
+	if fx != null:
+		if heavy:
+			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.85, 0.2, 1), 16, 260.0)
+			fx.hit_stop(0.12)
+		else:
+			fx.burst(body.global_position + Vector2(0, -24), Color(1, 1, 1, 1), 10, 180.0)
+			fx.hit_stop(0.05)
+	var sfx: Node = _sfx()
+	if sfx != null:
+		if heavy and sfx.has_method("play_heavy"):
+			sfx.play_heavy()
+		elif sfx.has_method("play_hit"):
+			sfx.play_hit()
+	_camera_shake(8.0, 0.2 if heavy else 3.0, 0.12)
 	# take_damage(amount, from_direction, heavy, launch) on the enemy.
 	# Other bodies (if any) just get the basic two arguments.
 	if body.has_method("take_damage"):
@@ -366,6 +397,14 @@ func take_damage(amount: int, from_direction: float) -> void:
 		_parry_label_timer = 0.6
 		sprite.modulate = Color(1, 0.9, 0.3, 1)
 		_flash_timer = 0.15
+		var fx: Node = _fx()
+		if fx != null:
+			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(1, 0.85, 0.2, 1), 18, 280.0)
+			fx.hit_stop(0.15)
+		var sfx: Node = _sfx()
+		if sfx != null and sfx.has_method("play_parry"):
+			sfx.play_parry()
+		_camera_shake(8.0, 0.2)
 		_stun_nearest_enemy(1.5)
 		return
 	if is_dodging:
@@ -384,12 +423,27 @@ func take_damage(amount: int, from_direction: float) -> void:
 		return
 	if is_blocking and facing == -from_direction:
 		velocity.x = from_direction * 120.0
+		var fx: Node = _fx()
+		if fx != null:
+			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
+			fx.hit_stop(0.03)
+		var sfx: Node = _sfx()
+		if sfx != null and sfx.has_method("play_block"):
+			sfx.play_block()
 		return
 	health -= amount
 	_update_hp_label()
 	sprite.modulate = Color(1, 0.4, 0.4, 1)
 	_flash_timer = 0.15
 	velocity.x = from_direction * 220.0
+	var fx: Node = _fx()
+	if fx != null:
+		fx.burst(global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
+		fx.hit_stop(0.05)
+	var sfx: Node = _sfx()
+	if sfx != null and sfx.has_method("play_hurt"):
+		sfx.play_hurt()
+	_camera_shake(4.0, 0.15)
 	if health <= 0:
 		_die()
 
