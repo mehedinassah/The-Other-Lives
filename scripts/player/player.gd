@@ -1,36 +1,48 @@
 extends CharacterBody2D
 class_name Player
 
-# Stage 1 (Master Prompt) - Animation states and transitions.
-# The player now has distinct poses for idle, walk, jump, fall, land,
-# crouch, dodge, attack, hurt and death. Pose frames are TEMPORARY
-# PLACEHOLDER pixel art (see assets/make_pose_sprites.py) - proper
-# hand-drawn poses can replace them later with the same filenames.
+# Stages 3 + 4 (Master Prompt) - Sword attacks, hit reactions, parry.
 #
-# Combat rules, as set by the user 2026-12-06:
-# - Block: hold L / right mouse, max 1 second per hold. While the shield
-#   is up and you face the attacker, a normal enemy hit does NO damage.
-#   After 1 second the shield breaks and you cannot block again for 1 second.
-# - Dodge: Shift / K + a direction (D+Shift right, A+Shift left).
-#   You dash a few blocks and pass THROUGH enemies in the way.
-#   Dodge before the attack lands: no damage.
-#   Dodge while an attack is already swinging: half damage.
-# - Crouch: hold S / Down. Smaller hitbox, cannot move / jump / attack
-#   while crouched. Used to duck under horizontal attacks (Stage 4).
+# Sword attacks (J / left click):
+#   - Horizontal slash: the basic swing. Damage 1.
+#   - Upward slash: hold W / Up + J on the ground. Damage 1, launches
+#     the enemy up into the air, so you can follow up.
+#   - Downward slash: J while falling in the air (hold S / Down in air
+#     also works). Damage 1, and if it hits you bounce up a little.
+#   - Heavy attack: the 3rd hit in a quick combo. Damage 2, big
+#     knockback, long stagger. No extra button - keep swinging.
+#   - Whiff: if a swing hits nothing, recovery is 0.25s longer.
+#     A missed attack leaves you open, so timing matters.
+#
+# Parry (Stage 4): press block (L / right click) just before an attack
+# lands - within 0.18s. A parry takes no damage, shows PARRY!, and
+# stuns the swordsman for 1.5s. Block too early and it is just a
+# normal block. Crouch ducks under slash / thrust (head height),
+# but NOT overhead (it comes down low) - block or dodge that one.
+# Jump dodges thrust / slash the same way.
+#
+# Combat rules from before, still in force:
+# - Block: max 1 second per hold, then 1 second cooldown.
+# - Dodge: D+Shift right, A+Shift left, through enemies.
+#   Dodge before the attack: no damage. Dodge during a swing: half.
 
 @export var speed: float = 220.0
 @export var jump_velocity: float = -420.0
 @export var acceleration: float = 1400.0
 @export var friction: float = 1800.0
-@export var attack_damage: int = 1
 @export var attack_cooldown: float = 0.35
 @export var attack_duration: float = 0.15
+@export var heavy_cooldown: float = 0.6
+@export var heavy_duration: float = 0.25
 @export var dodge_speed: float = 580.0
 @export var dodge_duration: float = 0.25
 @export var dodge_cooldown: float = 0.8
 @export var block_max_time: float = 1.0
 @export var block_cooldown: float = 1.0
+@export var parry_window: float = 0.18
 @export var max_health: int = 5
+
+enum AttackType { HORIZONTAL, UPWARD, DOWNWARD, HEAVY }
 
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/player.png")
 const WALK_A_TEX: Texture2D = preload("res://assets/sprites/player_walk_a.png")
@@ -51,6 +63,11 @@ var is_crouching: bool = false
 var is_dead: bool = false
 var _cooldown_timer: float = 0.0
 var _attack_timer: float = 0.0
+var _attack_type: int = AttackType.HORIZONTAL
+var _attack_damage: int = 1
+var _attack_hit: bool = false
+var _combo_count: int = 0
+var _combo_timer: float = 0.0
 var _dodge_timer: float = 0.0
 var _dodge_cooldown_timer: float = 0.0
 var _dodge_direction: float = 1.0
@@ -60,6 +77,8 @@ var _flash_timer: float = 0.0
 var _block_timer: float = 1.0
 var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
+var _parry_timer: float = 0.0
+var _parry_label_timer: float = 0.0
 var _half_damage_accum: float = 0.0
 var _anim_timer: float = 0.0
 var _walk_frame: bool = false
@@ -77,6 +96,7 @@ var _spawn_position: Vector2 = Vector2.ZERO
 @onready var sword_visual: Sprite2D = $SwordArea/SwordVisual
 @onready var block_visual: Sprite2D = $BlockVisual
 @onready var hp_label: Label = $HpLabel
+@onready var parry_label: Label = $ParryLabel
 
 func _ready() -> void:
 	health = max_health
@@ -85,13 +105,14 @@ func _ready() -> void:
 	sword_area.monitoring = false
 	sword_visual.visible = false
 	block_visual.visible = false
+	parry_label.text = ""
 	sword_area.body_entered.connect(_on_sword_body_entered)
 	_update_hp_label()
 
+func is_attacking() -> bool:
+	return _attack_timer > 0.0
+
 func _physics_process(delta: float) -> void:
-	# Dead: lie flat briefly, then respawn. No input while dead,
-	# but gravity still applies - a body that dies in the air must
-	# fall to the ground instead of floating where it died.
 	if is_dead:
 		_death_timer -= delta
 		if not is_on_floor():
@@ -101,7 +122,6 @@ func _physics_process(delta: float) -> void:
 		if _death_timer <= 0.0:
 			_respawn()
 		return
-	# Fall out of the world: respawn at the start, with full health.
 	if global_position.y > 900.0:
 		_respawn()
 		return
@@ -111,9 +131,12 @@ func _physics_process(delta: float) -> void:
 		velocity.y += get_gravity().y * delta
 		_fall_velocity = velocity.y
 
-	# Timers.
 	if _cooldown_timer > 0.0:
 		_cooldown_timer -= delta
+	if _combo_timer > 0.0:
+		_combo_timer -= delta
+		if _combo_timer <= 0.0:
+			_combo_count = 0
 	if _dodge_cooldown_timer > 0.0:
 		_dodge_cooldown_timer -= delta
 	if _block_cooldown_timer > 0.0:
@@ -122,6 +145,12 @@ func _physics_process(delta: float) -> void:
 		_invuln_timer -= delta
 	if _land_timer > 0.0:
 		_land_timer -= delta
+	if _parry_timer > 0.0:
+		_parry_timer -= delta
+	if _parry_label_timer > 0.0:
+		_parry_label_timer -= delta
+		if _parry_label_timer <= 0.0:
+			parry_label.text = ""
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0:
@@ -131,11 +160,13 @@ func _physics_process(delta: float) -> void:
 		if _attack_timer <= 0.0:
 			_end_attack()
 
-	# Crouch - hold S / Down, on the ground, not dodging / blocking.
 	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dodging and not is_blocking
 	_update_collision_shape()
 
-	# Block - hold L or right mouse, max 1 second. Stand still, no attack.
+	# Block - hold L or right mouse, max 1 second. Pressing block starts
+	# the parry window: 0.18s during which a hit is a parry, not a block.
+	if Input.is_action_just_pressed("block"):
+		_parry_timer = parry_window
 	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dodging and not is_crouching and _block_cooldown_timer <= 0.0
 	if want_block:
 		if not _was_blocking:
@@ -158,7 +189,6 @@ func _physics_process(delta: float) -> void:
 		var remaining: float = clampf(_block_timer / block_max_time, 0.0, 1.0)
 		block_visual.modulate = Color(1, 1, 1, 0.4 + 0.6 * remaining)
 
-	# Dodge - Shift or K + direction. D+Shift dodges right, A+Shift left.
 	if Input.is_action_just_pressed("dodge") and _dodge_cooldown_timer <= 0.0 and is_on_floor() and not is_dodging and not is_blocking and not is_crouching:
 		is_dodging = true
 		_dodge_timer = dodge_duration
@@ -177,10 +207,8 @@ func _physics_process(delta: float) -> void:
 			is_dodging = false
 			_set_enemies_passable(false)
 	else:
-		# Jump - only from the floor, not while blocking or crouching.
 		if Input.is_action_just_pressed("jump") and is_on_floor() and not is_blocking and not is_crouching:
 			velocity.y = jump_velocity
-		# Left / right movement. No movement while blocking or crouching.
 		var direction: float = Input.get_axis("move_left", "move_right")
 		if is_blocking or is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
@@ -191,15 +219,12 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
-		# Sword attack - J or left mouse click. Not while blocking, dodging or crouching.
-		# Air attacks are allowed: jumping over an enemy and slashing down is a real option.
 		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking and not is_crouching:
 			_start_attack()
 
 	_was_in_air = not was_on_floor
 	move_and_slide()
 
-	# Landing: a short squash when we hit the ground after falling.
 	if _was_in_air and is_on_floor():
 		_land_timer = 0.14 if _fall_velocity > 350.0 else 0.08
 		_fall_velocity = 0.0
@@ -207,23 +232,15 @@ func _physics_process(delta: float) -> void:
 	_update_animation(delta)
 
 func _update_collision_shape() -> void:
-	# Crouching swaps to the smaller hitbox so horizontal attacks can
-	# pass over. Two separate shapes are toggled instead of resizing
-	# one shape every frame - resizing a live physics shape every
-	# frame is unreliable and was a suspect in the frozen-in-air bug.
 	collision_shape.disabled = is_crouching
 	crouch_collision_shape.disabled = not is_crouching
 
 func _update_animation(delta: float) -> void:
-	# Pose priority: dead > land squash > dodge > attack > hurt > block >
-	# crouch > jump / fall > walk > idle. One pose at a time, so the
-	# body always tells you what the character is doing.
 	sprite.position = Vector2(0, -24)
 	if is_dead:
 		sprite.texture = DEAD_TEX
 		sprite.position = Vector2(0, -12)
 		return
-	# Landing squash: wide and short for a moment, then back to normal.
 	if _land_timer > 0.0:
 		sprite.scale = Vector2(facing * 1.15, 0.85)
 		sprite.texture = IDLE_TEX
@@ -251,9 +268,6 @@ func _update_animation(delta: float) -> void:
 		sprite.texture = IDLE_TEX
 		_anim_timer = 0.0
 
-func is_attacking() -> bool:
-	return _attack_timer > 0.0
-
 func _is_any_enemy_striking() -> bool:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy.has_method("is_striking") and enemy.is_striking():
@@ -266,17 +280,62 @@ func _set_enemies_passable(passable: bool) -> void:
 			enemy.set_dodge_passable(passable)
 
 func _start_attack() -> void:
-	_cooldown_timer = attack_cooldown
-	_attack_timer = attack_duration
+	# Combo: hits within 0.5s of each other count up. The 3rd is heavy.
+	if _combo_timer > 0.0:
+		_combo_count += 1
+	else:
+		_combo_count = 1
+	_combo_timer = 0.5
+	_attack_hit = false
 	_hit_bodies.clear()
-	sword_area.position = Vector2(28.0 * facing, -24.0)
-	sword_visual.scale.x = facing
+
+	# Choose the attack type.
+	if _combo_count >= 3:
+		_attack_type = AttackType.HEAVY
+		_attack_damage = 2
+		_cooldown_timer = heavy_cooldown
+		_attack_timer = heavy_duration
+		sword_area.position = Vector2(32.0 * facing, -24.0)
+		sword_visual.rotation_degrees = 0.0
+		sword_visual.scale = Vector2(facing * 1.3, 1.3)
+	elif not is_on_floor() and velocity.y > 0.0:
+		# Falling in the air: downward slash, sword pointing down.
+		_attack_type = AttackType.DOWNWARD
+		_attack_damage = 1
+		_cooldown_timer = attack_cooldown + 0.05
+		_attack_timer = attack_duration
+		sword_area.position = Vector2(20.0 * facing, 8.0)
+		sword_visual.rotation_degrees = 90.0 * facing
+		sword_visual.scale = Vector2(facing, 1.0)
+	elif is_on_floor() and Input.is_action_pressed("jump"):
+		# Holding W / Up + J on the ground: upward slash, sword up.
+		_attack_type = AttackType.UPWARD
+		_attack_damage = 1
+		_cooldown_timer = attack_cooldown + 0.05
+		_attack_timer = attack_duration
+		sword_area.position = Vector2(10.0 * facing, -52.0)
+		sword_visual.rotation_degrees = -90.0 * facing
+		sword_visual.scale = Vector2(facing, 1.0)
+	else:
+		_attack_type = AttackType.HORIZONTAL
+		_attack_damage = 1
+		_cooldown_timer = attack_cooldown
+		_attack_timer = attack_duration
+		sword_area.position = Vector2(28.0 * facing, -24.0)
+		sword_visual.rotation_degrees = 0.0
+		sword_visual.scale = Vector2(facing, 1.0)
+
 	sword_area.monitoring = true
 	sword_visual.visible = true
 
 func _end_attack() -> void:
 	sword_area.monitoring = false
 	sword_visual.visible = false
+	sword_visual.rotation_degrees = 0.0
+	sword_visual.scale = Vector2(facing, 1.0)
+	# Whiff: a swing that hit nothing leaves you open a little longer.
+	if not _attack_hit:
+		_cooldown_timer = maxf(_cooldown_timer, 0.25)
 
 func _on_sword_body_entered(body: Node2D) -> void:
 	if body in _hit_bodies:
@@ -284,12 +343,30 @@ func _on_sword_body_entered(body: Node2D) -> void:
 	if not body.has_method("take_damage"):
 		return
 	_hit_bodies.append(body)
-	body.take_damage(attack_damage, facing)
+	_attack_hit = true
+	var heavy: bool = _attack_type == AttackType.HEAVY
+	var launch: bool = _attack_type == AttackType.UPWARD
+	# take_damage(amount, from_direction, heavy, launch) on the enemy.
+	# Other bodies (if any) just get the basic two arguments.
+	if body.has_method("take_damage"):
+		body.take_damage(_attack_damage, facing, heavy, launch)
+	# Downward slash that connects bounces you up a little.
+	if _attack_type == AttackType.DOWNWARD:
+		velocity.y = -200.0
 
 func take_damage(amount: int, from_direction: float) -> void:
 	if is_dead:
 		return
 	if _invuln_timer > 0.0:
+		return
+	# Parry: block pressed within 0.18s of the hit, facing the attacker.
+	# No damage, PARRY! shows, and the attacker is stunned for 1.5s.
+	if is_blocking and _parry_timer > 0.0 and facing == -from_direction:
+		parry_label.text = "PARRY!"
+		_parry_label_timer = 0.6
+		sprite.modulate = Color(1, 0.9, 0.3, 1)
+		_flash_timer = 0.15
+		_stun_nearest_enemy(1.5)
 		return
 	if is_dodging:
 		if not _dodge_was_late:
@@ -316,6 +393,19 @@ func take_damage(amount: int, from_direction: float) -> void:
 	if health <= 0:
 		_die()
 
+func _stun_nearest_enemy(duration: float) -> void:
+	var best: Node2D = null
+	var best_distance: float = 9999.0
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not enemy.has_method("stun"):
+			continue
+		var distance: float = absf(enemy.global_position.x - global_position.x)
+		if distance < best_distance:
+			best_distance = distance
+			best = enemy
+	if best != null and best_distance < 200.0:
+		best.stun(duration)
+
 func _die() -> void:
 	is_dead = true
 	_death_timer = 0.8
@@ -331,6 +421,8 @@ func _die() -> void:
 func _respawn() -> void:
 	health = max_health
 	_half_damage_accum = 0.0
+	_combo_count = 0
+	_combo_timer = 0.0
 	is_dead = false
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
@@ -342,6 +434,7 @@ func _respawn() -> void:
 	_end_attack()
 	_invuln_timer = 1.0
 	_land_timer = 0.0
+	parry_label.text = ""
 	sprite.texture = IDLE_TEX
 	sprite.position = Vector2(0, -24)
 	sprite.scale = Vector2(facing, 1.0)

@@ -29,11 +29,13 @@ class_name Enemy
 enum State { IDLE, DETECT, APPROACH, OBSERVE, PREPARE, ATTACK, RECOVER, GUARD, RETREAT, STAGGER, STUNNED, DEFEATED }
 enum AttackKind { SLASH, OVERHEAD, THRUST }
 
-# name, windup, strike, damage, range, recovery, lunge_speed, reach
+# name, windup, strike, damage, range, recovery, lunge_speed, reach, area_y
+# area_y -44 is head height: crouching ducks under it. Overhead is -24:
+# it comes down low, so crouching does NOT evade it - block or dodge instead.
 const ATTACKS: Array = [
-	{"name": "slash", "windup": 0.4, "strike": 0.15, "damage": 1, "range": 90.0, "recovery": 0.7, "lunge": 0.0, "reach": 28.0},
-	{"name": "overhead", "windup": 0.7, "strike": 0.2, "damage": 2, "range": 100.0, "recovery": 1.2, "lunge": 0.0, "reach": 28.0},
-	{"name": "thrust", "windup": 0.35, "strike": 0.18, "damage": 1, "range": 130.0, "recovery": 0.9, "lunge": 220.0, "reach": 42.0},
+	{"name": "slash", "windup": 0.4, "strike": 0.15, "damage": 1, "range": 90.0, "recovery": 0.7, "lunge": 0.0, "reach": 28.0, "area_y": -44.0},
+	{"name": "overhead", "windup": 0.7, "strike": 0.2, "damage": 2, "range": 100.0, "recovery": 1.2, "lunge": 0.0, "reach": 28.0, "area_y": -24.0},
+	{"name": "thrust", "windup": 0.35, "strike": 0.18, "damage": 1, "range": 130.0, "recovery": 0.9, "lunge": 220.0, "reach": 42.0, "area_y": -44.0},
 ]
 
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/swordsman.png")
@@ -68,6 +70,16 @@ var _walk_frame: bool = false
 
 func is_striking() -> bool:
 	return attack_area.monitoring
+
+func stun(duration: float) -> void:
+	# Called by a successful player parry. Interrupts the attack
+	# and leaves the swordsman vulnerable.
+	if state == State.DEFEATED:
+		return
+	attack_area.monitoring = false
+	attack_visual.visible = false
+	visual.modulate = Color(1, 1, 0.6, 1)
+	_set_state(State.STUNNED, duration)
 
 func set_dodge_passable(passable: bool) -> void:
 	_dodge_passable = passable
@@ -252,7 +264,7 @@ func _start_strike() -> void:
 	var direction: float = 1.0
 	if _player != null:
 		direction = 1.0 if _player.global_position.x > global_position.x else -1.0
-	attack_area.position = Vector2(float(_attack_data["reach"]) * direction, -24.0)
+	attack_area.position = Vector2(float(_attack_data["reach"]) * direction, float(_attack_data["area_y"]))
 	attack_visual.scale.x = direction
 	attack_area.monitoring = true
 	attack_visual.visible = true
@@ -282,7 +294,7 @@ func _on_attack_body_entered(body: Node2D) -> void:
 			_stun_after_strike = true
 	body.take_damage(int(_attack_data["damage"]), direction)
 
-func take_damage(amount: int, from_direction: float) -> void:
+func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false) -> void:
 	if state == State.DEFEATED:
 		return
 	# Guarding blocks the player's sword completely.
@@ -298,12 +310,16 @@ func take_damage(amount: int, from_direction: float) -> void:
 	_update_hp_label()
 	visual.modulate = Color(1.8, 1.8, 1.8, 1)
 	_flash_timer = 0.12
-	velocity.x = from_direction * 160.0
+	# Light hit: small recoil. Heavy hit: strong knockback, long stagger.
+	# Launch (upward slash): knocked up into the air.
+	velocity.x = from_direction * (320.0 if heavy else 160.0)
+	if launch:
+		velocity.y = -260.0
 	if health <= 0:
 		_die()
 	else:
 		# A hit interrupts whatever he was doing and staggers him.
-		_set_state(State.STAGGER, 0.25)
+		_set_state(State.STAGGER, 0.5 if heavy else 0.25)
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
