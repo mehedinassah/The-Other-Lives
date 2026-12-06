@@ -49,7 +49,8 @@ color = Color(0.3, 0.32, 0.4, 1)
 [node name="Instructions" type="Label" parent="."]
 offset_left = 32.0
 offset_top = 24.0
-offset_right = 700.0
-offset_bottom = 80.0
+offset_right = 900.0
+offset_bottom = 110.0
 text = "THE OTHER LIVES - Test Room
-Move: A / D or Arrow Keys   Jump: Space / W   Attack: J or Left Click"
+Move: A / D or Arrow Keys   Jump: Space / W   Attack: J or Left Click
+Dodge: Shift or K   Block (hold): L or Right Click"

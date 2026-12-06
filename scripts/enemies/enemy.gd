@@ -1,27 +1,43 @@
 extends CharacterBody2D
 class_name Enemy
 
-# Phase 1 - One ordinary enemy: a training dummy that stands still.
-# It has health, takes sword damage, flashes, falls over when defeated,
-# and respawns after a short delay so the player can keep testing.
-# No AI movement or attacks yet - those come after the hit feel is right.
+# Phase 1 - One ordinary enemy: a training dummy that now attacks.
+# It has health, takes sword damage, flashes, dies and respawns.
+# When the player is close, it winds up (yellow), then strikes.
+# The player can dodge through the strike, or block it while facing it.
 
 @export var max_health: int = 3
 @export var respawn_time: float = 2.0
+@export var attack_damage: int = 1
+@export var attack_range: float = 90.0
+@export var attack_cooldown: float = 2.0
+@export var windup_time: float = 0.5
+@export var strike_duration: float = 0.15
 
 var health: int = 3
 var _dead: bool = false
 var _respawn_timer: float = 0.0
 var _spawn_position: Vector2 = Vector2.ZERO
 var _flash_timer: float = 0.0
+var _attack_cooldown_timer: float = 1.0
+var _windup_timer: float = 0.0
+var _strike_timer: float = 0.0
+var _is_winding_up: bool = false
+var _hit_bodies: Array = []
+var _player: Node2D = null
 
 @onready var visual: ColorRect = $Visual
 @onready var hp_label: Label = $HpLabel
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var attack_area: Area2D = $AttackArea
+@onready var attack_visual: ColorRect = $AttackArea/AttackVisual
 
 func _ready() -> void:
 	health = max_health
 	_spawn_position = global_position
+	attack_area.monitoring = false
+	attack_visual.visible = false
+	attack_area.body_entered.connect(_on_attack_body_entered)
 	_update_hp_label()
 
 func _physics_process(delta: float) -> void:
@@ -36,25 +52,79 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
-		if _flash_timer <= 0.0:
+		if _flash_timer <= 0.0 and not _is_winding_up:
 			visual.color = Color(0.85, 0.3, 0.3, 1)
+
+	# Find the player in the same scene.
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+		if _player == null:
+			# Fallback: the player is the sibling named Player in the test room.
+			_player = get_parent().get_node_or_null("Player")
+
+	# Attack logic: windup, then strike, then cooldown.
+	if _attack_cooldown_timer > 0.0:
+		_attack_cooldown_timer -= delta
+	if _is_winding_up:
+		_windup_timer -= delta
+		if _windup_timer <= 0.0:
+			_is_winding_up = false
+			_start_strike()
+	elif _strike_timer > 0.0:
+		_strike_timer -= delta
+		if _strike_timer <= 0.0:
+			_end_strike()
+	elif _player != null and _attack_cooldown_timer <= 0.0:
+		var distance: float = abs(_player.global_position.x - global_position.x)
+		var vertical: float = abs(_player.global_position.y - global_position.y)
+		if distance < attack_range and vertical < 80.0:
+			_is_winding_up = true
+			_windup_timer = windup_time
+			visual.color = Color(1, 0.9, 0.3, 1)
+
 	move_and_slide()
+
+func _start_strike() -> void:
+	_strike_timer = strike_duration
+	_hit_bodies.clear()
+	var direction: float = 1.0
+	if _player != null:
+		direction = 1.0 if _player.global_position.x > global_position.x else -1.0
+	attack_area.position = Vector2(28.0 * direction, -24.0)
+	attack_area.monitoring = true
+	attack_visual.visible = true
+	visual.color = Color(1, 0.55, 0.2, 1)
+
+func _end_strike() -> void:
+	attack_area.monitoring = false
+	attack_visual.visible = false
+	visual.color = Color(0.85, 0.3, 0.3, 1)
+	_attack_cooldown_timer = attack_cooldown
+
+func _on_attack_body_entered(body: Node2D) -> void:
+	if body in _hit_bodies:
+		return
+	if not body.has_method("take_damage"):
+		return
+	_hit_bodies.append(body)
+	var direction: float = 1.0 if body.global_position.x > global_position.x else -1.0
+	body.take_damage(attack_damage, direction)
 
 func take_damage(amount: int, from_direction: float) -> void:
 	if _dead:
 		return
 	health -= amount
 	_update_hp_label()
-	# Flash white, then back to red in _physics_process.
 	visual.color = Color(1, 1, 1, 1)
 	_flash_timer = 0.12
-	# Small knockback away from the attacker.
 	velocity.x = from_direction * 160.0
 	if health <= 0:
 		_die()
 
 func _die() -> void:
 	_dead = true
+	_is_winding_up = false
+	_end_strike()
 	_respawn_timer = respawn_time
 	visual.visible = false
 	collision_shape.set_deferred("disabled", true)
@@ -68,6 +138,7 @@ func _respawn() -> void:
 	visual.visible = true
 	visual.color = Color(0.85, 0.3, 0.3, 1)
 	collision_shape.set_deferred("disabled", false)
+	_attack_cooldown_timer = 1.0
 	_update_hp_label()
 
 func _update_hp_label() -> void:
