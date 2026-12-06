@@ -363,7 +363,7 @@ func _on_sword_body_entered(body: Node2D) -> void:
 	var launch: bool = _attack_type == AttackType.UPWARD
 	# Stage 5: sparks, hit-stop, sound, shake at the hit point.
 	var fx: Node = _fx()
-	if fx != null:
+	if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 		if heavy:
 			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.85, 0.2, 1), 16, 260.0)
 			fx.hit_stop(0.2)
@@ -398,7 +398,7 @@ func take_damage(amount: int, from_direction: float) -> void:
 		sprite.modulate = Color(1, 0.9, 0.3, 1)
 		_flash_timer = 0.15
 		var fx: Node = _fx()
-		if fx != null:
+		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(1, 0.85, 0.2, 1), 18, 280.0)
 			fx.hit_stop(0.2)
 		var sfx: Node = _sfx()
@@ -424,7 +424,7 @@ func take_damage(amount: int, from_direction: float) -> void:
 	if is_blocking and facing == -from_direction:
 		velocity.x = from_direction * 120.0
 		var fx: Node = _fx()
-		if fx != null:
+		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
 			fx.hit_stop(0.05)
 		var sfx: Node = _sfx()
@@ -437,7 +437,7 @@ func take_damage(amount: int, from_direction: float) -> void:
 	_flash_timer = 0.15
 	velocity.x = from_direction * 220.0
 	var fx: Node = _fx()
-	if fx != null:
+	if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 		fx.burst(global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
 		fx.hit_stop(0.08)
 	var sfx: Node = _sfx()

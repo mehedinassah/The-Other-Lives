@@ -307,13 +307,13 @@ func _on_attack_body_entered(body: Node2D) -> void:
 	var fx: Node = _fx()
 	var sfx: Node = _sfx()
 	if body.get("is_blocking") == true:
-		if fx != null:
+		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 			fx.burst(body.global_position + Vector2(0, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
 			fx.hit_stop(0.05)
 		if sfx != null and sfx.has_method("play_block"):
 			sfx.play_block()
 	else:
-		if fx != null:
+		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
 			fx.hit_stop(0.08)
 		if sfx != null:
@@ -337,7 +337,7 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 		_flash_timer = 0.12
 		velocity.x = from_direction * 60.0
 		var fx: Node = _fx()
-		if fx != null:
+		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
 			fx.burst(global_position + Vector2(0, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
 		var sfx: Node = _sfx()
 		if sfx != null and sfx.has_method("play_block"):

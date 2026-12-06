@@ -10,16 +10,24 @@ class_name ImpactFX
 # cleanup timer could fail. These are big, bright, and obvious.)
 # Colors: white for a hit, gold for heavy/parry, blue for a block
 # or guard clash, red for taking damage.
+#
+# The spark texture is generated in code, not loaded from a file:
+# a missing import must never be able to break this script, because
+# a broken ImpactFX used to abort the whole hit before damage.
 
-const SPARK_TEX: Texture2D = preload("res://assets/sprites/spark.png")
-
+var _spark_tex: Texture2D = null
 var _hit_stop_active: bool = false
 var _sparks: Array = []
+
+func _ready() -> void:
+	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color(1, 1, 1, 1))
+	_spark_tex = ImageTexture.create_from_image(image)
 
 func burst(pos: Vector2, color: Color, count: int = 14, speed: float = 260.0) -> void:
 	for i in range(count):
 		var spark := Sprite2D.new()
-		spark.texture = SPARK_TEX
+		spark.texture = _spark_tex
 		spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spark.modulate = color
 		var scale: float = randf_range(2.0, 3.5)
