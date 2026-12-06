@@ -251,6 +251,9 @@ func _update_animation(delta: float) -> void:
 		sprite.texture = IDLE_TEX
 		_anim_timer = 0.0
 
+func is_attacking() -> bool:
+	return _attack_timer > 0.0
+
 func _is_any_enemy_striking() -> bool:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy.has_method("is_striking") and enemy.is_striking():
