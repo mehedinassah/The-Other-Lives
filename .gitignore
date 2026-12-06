@@ -1,6 +1,7 @@
 # Godot 4
+# NOTE: .import files MUST be committed - they tell Godot how to load
+# textures. Only .godot/ (the local import cache) is ignored.
 .godot/
-*.import
 export/
 *.pck
 *.zip
