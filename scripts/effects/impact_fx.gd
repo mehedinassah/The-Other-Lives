@@ -1,46 +1,57 @@
 extends Node2D
 class_name ImpactFX
 
-# Stage 5 - impact feedback: pixel sparks + hit-stop.
+# Stage 5 (fixed) - impact feedback: pixel sparks + hit-stop.
 # Put one of these in a level, in group "impact_fx".
 # Anyone can call: burst(pos, color, count, speed) and hit_stop(seconds).
-# Sparks are CPUParticles2D with a 4x4 white pixel texture, tinted per
-# impact type: white/yellow for a hit, gold for heavy/parry, blue for
-# a block or guard clash, red for taking damage.
+#
+# Sparks are plain Sprite2D pixels, moved by hand in _process.
+# (CPUParticles2D was too easy to miss - tiny, short-lived, and its
+# cleanup timer could fail. These are big, bright, and obvious.)
+# Colors: white for a hit, gold for heavy/parry, blue for a block
+# or guard clash, red for taking damage.
 
 const SPARK_TEX: Texture2D = preload("res://assets/sprites/spark.png")
 
 var _hit_stop_active: bool = false
+var _sparks: Array = []
 
-func burst(pos: Vector2, color: Color, count: int = 10, speed: float = 180.0) -> void:
-	var p := CPUParticles2D.new()
-	p.texture = SPARK_TEX
-	p.amount = count
-	p.lifetime = 0.3
-	p.one_shot = true
-	p.explosiveness = 1.0
-	p.spread = 180.0
-	p.direction = Vector2(0, -1)
-	p.initial_velocity_min = speed * 0.5
-	p.initial_velocity_max = speed
-	p.gravity = Vector2(0, 400)
-	p.damping_min = 20.0
-	p.damping_max = 60.0
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 2.0
-	p.color = color
-	p.position = pos
-	add_child(p)
-	p.emitting = true
-	# Free the particles once they are done.
-	var timer := get_tree().create_timer(1.0)
-	timer.timeout.connect(p.queue_free)
+func burst(pos: Vector2, color: Color, count: int = 14, speed: float = 260.0) -> void:
+	for i in range(count):
+		var spark := Sprite2D.new()
+		spark.texture = SPARK_TEX
+		spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spark.modulate = color
+		var scale: float = randf_range(2.0, 3.5)
+		spark.scale = Vector2(scale, scale)
+		spark.position = pos
+		add_child(spark)
+		var angle: float = randf() * TAU
+		var velocity: Vector2 = Vector2(cos(angle), sin(angle)) * randf_range(speed * 0.4, speed)
+		_sparks.append({"node": spark, "velocity": velocity, "life": randf_range(0.3, 0.5), "max_life": 0.5})
+
+func _process(delta: float) -> void:
+	for i in range(_sparks.size() - 1, -1, -1):
+		var spark: Dictionary = _sparks[i]
+		var node: Sprite2D = spark["node"]
+		var velocity: Vector2 = spark["velocity"]
+		velocity.y += 500.0 * delta
+		spark["velocity"] = velocity
+		node.position += velocity * delta
+		spark["life"] = float(spark["life"]) - delta
+		var remaining: float = clampf(float(spark["life"]) / 0.5, 0.0, 1.0)
+		var color: Color = node.modulate
+		color.a = remaining
+		node.modulate = color
+		if float(spark["life"]) <= 0.0:
+			node.queue_free()
+			_sparks.remove_at(i)
 
 func hit_stop(duration: float) -> void:
 	if _hit_stop_active:
 		return
 	_hit_stop_active = true
-	Engine.time_scale = 0.05
+	Engine.time_scale = 0.0
 	# The timer ignores time_scale, so the freeze really lasts duration.
 	await get_tree().create_timer(duration, true, false, true).timeout
 	Engine.time_scale = 1.0

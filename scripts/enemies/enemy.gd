@@ -309,19 +309,19 @@ func _on_attack_body_entered(body: Node2D) -> void:
 	if body.get("is_blocking") == true:
 		if fx != null:
 			fx.burst(body.global_position + Vector2(0, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
-			fx.hit_stop(0.03)
+			fx.hit_stop(0.05)
 		if sfx != null and sfx.has_method("play_block"):
 			sfx.play_block()
 	else:
 		if fx != null:
 			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
-			fx.hit_stop(0.05)
+			fx.hit_stop(0.08)
 		if sfx != null:
 			if _attack_kind == AttackKind.OVERHEAD and sfx.has_method("play_heavy"):
 				sfx.play_heavy()
 			elif sfx.has_method("play_hit"):
 				sfx.play_hit()
-		_camera_shake(4.0, 0.15)
+		_camera_shake(6.0, 0.2)
 	# If the player blocked an overhead, the swordsman is stunned after.
 	if body.get("is_blocking") == true:
 		if _attack_kind == AttackKind.OVERHEAD:

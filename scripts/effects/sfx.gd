@@ -20,16 +20,18 @@ var _players: Dictionary = {}
 
 func _ready() -> void:
 	_players["swing"] = _make_player(_make_tone(800.0, 200.0, 0.12, 0))
-	_players["hit"] = _make_player(_make_tone(150.0, 90.0, 0.08, 1))
-	_players["heavy"] = _make_player(_make_tone(90.0, 50.0, 0.15, 1))
-	_players["block"] = _make_player(_make_tone(1200.0, 800.0, 0.10, 2))
-	_players["parry"] = _make_player(_make_tone(2000.0, 1500.0, 0.25, 2))
-	_players["hurt"] = _make_player(_make_tone(200.0, 80.0, 0.15, 0))
+	_players["hit"] = _make_player(_make_tone(150.0, 90.0, 0.15, 1))
+	_players["heavy"] = _make_player(_make_tone(90.0, 50.0, 0.25, 1))
+	_players["block"] = _make_player(_make_tone(1200.0, 800.0, 0.15, 2))
+	_players["parry"] = _make_player(_make_tone(2000.0, 1500.0, 0.35, 2))
+	_players["hurt"] = _make_player(_make_tone(200.0, 80.0, 0.2, 0))
+	# The swing is a quiet whoosh. The hit sounds are the loud ones.
+	_players["swing"].volume_db = -12.0
 
 func _make_player(stream: AudioStreamWAV) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
-	player.volume_db = -6.0
+	player.volume_db = 0.0
 	add_child(player)
 	return player
 
