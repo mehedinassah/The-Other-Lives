@@ -25,12 +25,26 @@ var _strike_timer: float = 0.0
 var _is_winding_up: bool = false
 var _hit_bodies: Array = []
 var _player: Node2D = null
+var _dodge_passable: bool = false
 
 @onready var visual: Sprite2D = $Visual
 @onready var hp_label: Label = $HpLabel
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_visual: Sprite2D = $AttackArea/AttackVisual
+
+func is_striking() -> bool:
+	return attack_area.monitoring
+
+func set_dodge_passable(passable: bool) -> void:
+	# While the player dodges, they pass through this enemy instead of
+	# getting stuck on it. The attack area stays active, so the
+	# dodge timing rules (no damage / half damage) still apply.
+	_dodge_passable = passable
+	_update_collision()
+
+func _update_collision() -> void:
+	collision_shape.set_deferred("disabled", _dead or _dodge_passable)
 
 func _ready() -> void:
 	health = max_health
@@ -132,7 +146,7 @@ func _die() -> void:
 	_end_strike()
 	_respawn_timer = respawn_time
 	visual.visible = false
-	collision_shape.set_deferred("disabled", true)
+	_update_collision()
 	hp_label.text = "Defeated!"
 
 func _respawn() -> void:
@@ -146,7 +160,8 @@ func _respawn() -> void:
 	attack_visual.visible = false
 	visual.visible = true
 	visual.modulate = Color(1, 1, 1, 1)
-	collision_shape.set_deferred("disabled", false)
+	_dodge_passable = false
+	_update_collision()
 	_attack_cooldown_timer = 1.0
 	_update_hp_label()
 
