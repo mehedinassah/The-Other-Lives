@@ -47,6 +47,12 @@ func _ready() -> void:
 	_update_hp_label()
 
 func _physics_process(delta: float) -> void:
+	# Fall out of the world: respawn at the start, with full health.
+	# This happens if you walk / get knocked off the edge of the floor,
+	# or fall off the platform and miss the floor below.
+	if global_position.y > 900.0:
+		_respawn()
+		return
 	if not is_on_floor():
 		velocity.y += get_gravity().y * delta
 
@@ -148,6 +154,10 @@ func _respawn() -> void:
 	health = max_health
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
+	is_dodging = false
+	is_blocking = false
+	_attack_timer = 0.0
+	_end_attack()
 	_invuln_timer = 1.0
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health

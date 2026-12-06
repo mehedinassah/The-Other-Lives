@@ -41,6 +41,11 @@ func _ready() -> void:
 	_update_hp_label()
 
 func _physics_process(delta: float) -> void:
+	# Fall out of the world: respawn at the spawn point.
+	# This happens if the enemy is knocked off the platform / floor edge.
+	if global_position.y > 900.0:
+		_respawn()
+		return
 	if _dead:
 		_respawn_timer -= delta
 		if _respawn_timer <= 0.0:
@@ -135,6 +140,10 @@ func _respawn() -> void:
 	health = max_health
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
+	_is_winding_up = false
+	_strike_timer = 0.0
+	attack_area.monitoring = false
+	attack_visual.visible = false
 	visual.visible = true
 	visual.color = Color(0.85, 0.3, 0.3, 1)
 	collision_shape.set_deferred("disabled", false)
