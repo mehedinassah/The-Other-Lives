@@ -1,6 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/systems/transformation.gd" id="5_transform"]
+[ext_resource type="Resource" path="res://scripts/identities/arash_data.tres" id="6_arash"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="2_player"]
 [ext_resource type="Texture2D" path="res://assets/sprites/shield.png" id="3_shield"]
 [ext_resource type="Texture2D" path="res://assets/sprites/sword.png" id="4_sword"]
@@ -53,6 +55,18 @@ offset_right = 40.0
 offset_bottom = -76.0
 text = ""
 horizontal_alignment = 1
+
+[node name="VesselLabel" type="Label" parent="."]
+offset_left = -40.0
+offset_top = -116.0
+offset_right = 40.0
+offset_bottom = -96.0
+text = "Vessel: 100"
+horizontal_alignment = 1
+
+[node name="Transformation" type="Node" parent="."]
+script = ExtResource("5_transform")
+identities = [ExtResource("6_arash")]
 
 [node name="SwordArea" type="Area2D" parent="."]
 position = Vector2(28, -24)

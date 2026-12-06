@@ -1,0 +1,28 @@
+extends Resource
+class_name IdentityData
+
+# Phase 2 - generic identity data.
+# One IdentityData resource per bound identity (Arash, Bahram, Anahita,
+# Simurgh, Jamshid, ...). Adding a new identity means adding one
+# resource file and registering it in the Transformation manager -
+# the player controller never changes.
+#
+# Story guardrail (MVP): the player should believe these are previous
+# lives. Nothing here reveals their true origins.
+
+@export var id: String = ""
+@export var display_name: String = ""
+@export var tint: Color = Color(1, 1, 1, 1)
+@export var transform_cost: float = 20.0
+@export var drain_per_second: float = 8.0
+@export var speed: float = 240.0
+@export var attack_name: String = "Piercing Strike"
+@export var attack_damage: int = 1
+@export var attack_cooldown: float = 0.5
+@export var projectile_speed: float = 520.0
+@export var projectile_range: float = 600.0
+@export var projectile_scene: PackedScene = null
+@export var idle_texture: Texture2D = null
+@export var walk_a_texture: Texture2D = null
+@export var walk_b_texture: Texture2D = null
+@export var attack_texture: Texture2D = null

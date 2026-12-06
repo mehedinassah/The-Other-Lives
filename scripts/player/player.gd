@@ -97,6 +97,8 @@ var _spawn_position: Vector2 = Vector2.ZERO
 @onready var block_visual: Sprite2D = $BlockVisual
 @onready var hp_label: Label = $HpLabel
 @onready var parry_label: Label = $ParryLabel
+@onready var vessel_label: Label = $VesselLabel
+@onready var transformation: Node = $Transformation
 
 func _ready() -> void:
 	health = max_health
@@ -172,6 +174,17 @@ func _physics_process(delta: float) -> void:
 		if _attack_timer <= 0.0:
 			_end_attack()
 
+	# Phase 2 - transform (F). Costs Vessel energy, drains while
+	# transformed, reverts automatically at 0. Press F again to revert.
+	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching:
+		if transformation.is_transformed():
+			transformation.revert()
+		else:
+			var arash: Resource = transformation.get_identity("arash")
+			if arash != null and transformation.transform_to(arash):
+				_show_transform_fx(arash)
+	_update_vessel_label()
+
 	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dodging and not is_blocking
 	_update_collision_shape()
 
@@ -225,14 +238,20 @@ func _physics_process(delta: float) -> void:
 		if is_blocking or is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
-			velocity.x = move_toward(velocity.x, direction * speed, acceleration * delta)
+			var move_speed: float = speed
+			if transformation.is_transformed():
+				move_speed = transformation.current_identity.speed
+			velocity.x = move_toward(velocity.x, direction * move_speed, acceleration * delta)
 			facing = 1.0 if direction > 0.0 else -1.0
 			sprite.scale.x = facing
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
 		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking and not is_crouching:
-			_start_attack()
+			if transformation.is_transformed():
+				_fire_identity_attack()
+			else:
+				_start_attack()
 
 	_was_in_air = not was_on_floor
 	move_and_slide()
@@ -247,6 +266,21 @@ func _update_collision_shape() -> void:
 	collision_shape.disabled = is_crouching
 	crouch_collision_shape.disabled = not is_crouching
 
+func _identity_texture(kind: String) -> Texture2D:
+	# When transformed, use the identity's sprites if it has them.
+	if transformation.is_transformed():
+		var identity: Resource = transformation.current_identity
+		if identity != null:
+			if kind == "walk_a" and identity.walk_a_texture != null:
+				return identity.walk_a_texture
+			if kind == "walk_b" and identity.walk_b_texture != null:
+				return identity.walk_b_texture
+			if kind == "attack" and identity.attack_texture != null:
+				return identity.attack_texture
+			if kind == "idle" and identity.idle_texture != null:
+				return identity.idle_texture
+	return null
+
 func _update_animation(delta: float) -> void:
 	sprite.position = Vector2(0, -24)
 	if is_dead:
@@ -255,17 +289,17 @@ func _update_animation(delta: float) -> void:
 		return
 	if _land_timer > 0.0:
 		sprite.scale = Vector2(facing * 1.15, 0.85)
-		sprite.texture = IDLE_TEX
+		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
 		return
 	sprite.scale = Vector2(facing, 1.0)
 	if is_dodging:
 		sprite.texture = DODGE_TEX
 	elif _attack_timer > 0.0:
-		sprite.texture = ATTACK_TEX
+		sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
 	elif _flash_timer > 0.0:
 		sprite.texture = HURT_TEX
 	elif is_blocking:
-		sprite.texture = IDLE_TEX
+		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
 	elif is_crouching:
 		sprite.texture = CROUCH_TEX
 	elif not is_on_floor():
@@ -275,9 +309,12 @@ func _update_animation(delta: float) -> void:
 		if _anim_timer <= 0.0:
 			_anim_timer = 0.12
 			_walk_frame = not _walk_frame
-			sprite.texture = WALK_A_TEX if _walk_frame else WALK_B_TEX
+			if _walk_frame:
+				sprite.texture = _identity_texture("walk_a") if _identity_texture("walk_a") != null else WALK_A_TEX
+			else:
+				sprite.texture = _identity_texture("walk_b") if _identity_texture("walk_b") != null else WALK_B_TEX
 	else:
-		sprite.texture = IDLE_TEX
+		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
 		_anim_timer = 0.0
 
 func _is_any_enemy_striking() -> bool:
@@ -290,6 +327,41 @@ func _set_enemies_passable(passable: bool) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy.has_method("set_dodge_passable"):
 			enemy.set_dodge_passable(passable)
+
+func _show_transform_fx(identity: Resource) -> void:
+	# Blue burst + name flash when transforming.
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(global_position + Vector2(0, -24), identity.tint, 16, 260.0)
+	parry_label.text = identity.display_name.to_upper()
+	_parry_label_timer = 1.0
+
+func _update_vessel_label() -> void:
+	if transformation.is_transformed():
+		vessel_label.text = "%s: %d" % [transformation.current_identity.display_name.to_upper(), int(transformation.energy)]
+	else:
+		vessel_label.text = "Vessel: %d" % int(transformation.energy)
+
+func _fire_identity_attack() -> void:
+	# Arash's Piercing Strike: a fast bolt that goes through enemies.
+	var identity: Resource = transformation.current_identity
+	if identity == null or identity.projectile_scene == null:
+		return
+	_cooldown_timer = identity.attack_cooldown
+	_attack_timer = attack_duration
+	_attack_type = AttackType.HORIZONTAL
+	var bolt: Area2D = identity.projectile_scene.instantiate()
+	bolt.global_position = global_position + Vector2(28.0 * facing, -24.0)
+	bolt.direction = facing
+	bolt.speed = identity.projectile_speed
+	bolt.damage = identity.attack_damage
+	bolt.range = identity.projectile_range
+	if facing < 0.0:
+		bolt.scale.x = -1.0
+	get_parent().add_child(bolt)
+	var sfx: Node = _sfx()
+	if sfx != null and sfx.has_method("play_swing"):
+		sfx.play_swing()
 
 func _start_attack() -> void:
 	# Combo: hits within 0.5s of each other count up. The 3rd is heavy.
@@ -471,6 +543,7 @@ func _stun_nearest_enemy(duration: float) -> void:
 
 func _die() -> void:
 	is_dead = true
+	transformation.revert()
 	_death_timer = 0.8
 	is_dodging = false
 	is_blocking = false
@@ -498,6 +571,7 @@ func _respawn() -> void:
 	_invuln_timer = 1.0
 	_land_timer = 0.0
 	parry_label.text = ""
+	transformation.revert()
 	sprite.texture = IDLE_TEX
 	sprite.position = Vector2(0, -24)
 	sprite.scale = Vector2(facing, 1.0)

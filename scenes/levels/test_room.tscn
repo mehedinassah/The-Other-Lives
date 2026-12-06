@@ -64,4 +64,4 @@ offset_bottom = 110.0
 text = "THE OTHER LIVES - Test Room
 Move: A / D   Jump: Space / W   Attack: J or Left Click   Crouch: S or Down
 Slash: J   Up slash: W+J   Down slash: J while falling   Heavy: 3rd hit in a row
-Dodge: Shift or K   Block (max 1s): L or Right Click   Parry: block just before a hit"
+Dodge: Shift or K   Block (max 1s): L or Right Click   Parry: block just before a hit\nTransform (F): Arash - Piercing Strike (ranged, drains Vessel energy)"
