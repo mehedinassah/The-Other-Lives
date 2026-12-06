@@ -564,6 +564,10 @@ func _die() -> void:
 	sprite.position = Vector2(0, -12)
 	hp_label.text = "HP: 0"
 
+func set_spawn_position(pos: Vector2) -> void:
+	# Called by checkpoints. Falling after this respawns here.
+	_spawn_position = pos
+
 func _respawn() -> void:
 	health = max_health
 	_half_damage_accum = 0.0

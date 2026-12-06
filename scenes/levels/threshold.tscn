@@ -1,0 +1,207 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
+[ext_resource type="Script" path="res://scripts/levels/camera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/effects/impact_fx.gd" id="4_fx"]
+[ext_resource type="Script" path="res://scripts/effects/sfx.gd" id="5_sfx"]
+[ext_resource type="Script" path="res://scripts/levels/checkpoint.gd" id="6_checkpoint"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate.png" id="7_gate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/pillar.png" id="8_pillar"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
+size = Vector2(1200, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_right"]
+size = Vector2(1280, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(200, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_checkpoint"]
+size = Vector2(32, 96)
+
+[node name="Threshold" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 2560.0
+offset_bottom = 720.0
+color = Color(0.07, 0.08, 0.14, 1)
+
+[node name="Pillar1" type="Sprite2D" parent="."]
+position = Vector2(320, 592)
+texture_filter = 0
+texture = ExtResource("8_pillar")
+
+[node name="Pillar2" type="Sprite2D" parent="."]
+position = Vector2(1050, 592)
+texture_filter = 0
+texture = ExtResource("8_pillar")
+
+[node name="Pillar3" type="Sprite2D" parent="."]
+position = Vector2(1750, 592)
+texture_filter = 0
+texture = ExtResource("8_pillar")
+
+[node name="Pillar4" type="Sprite2D" parent="."]
+position = Vector2(2250, 592)
+texture_filter = 0
+texture = ExtResource("8_pillar")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(160, 500)
+
+[node name="Enemy" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(1550, 560)
+patrol_left = 1300.0
+patrol_right = 1800.0
+
+[node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
+position = Vector2(640, 360)
+level_width = 2560.0
+script = ExtResource("3_camera")
+
+[node name="ImpactFX" type="Node2D" parent="." groups=["impact_fx"]]
+script = ExtResource("4_fx")
+
+[node name="SFX" type="Node" parent="." groups=["sfx"]]
+script = ExtResource("5_sfx")
+
+[node name="FloorLeft" type="StaticBody2D" parent="."]
+position = Vector2(600, 688)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorLeft"]
+shape = SubResource("RectangleShape2D_floor_left")
+
+[node name="Visual" type="ColorRect" parent="FloorLeft"]
+offset_left = -600.0
+offset_top = -32.0
+offset_right = 600.0
+offset_bottom = 32.0
+color = Color(0.22, 0.24, 0.3, 1)
+
+[node name="FloorRight" type="StaticBody2D" parent="."]
+position = Vector2(1920, 688)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorRight"]
+shape = SubResource("RectangleShape2D_floor_right")
+
+[node name="Visual" type="ColorRect" parent="FloorRight"]
+offset_left = -640.0
+offset_top = -32.0
+offset_right = 640.0
+offset_bottom = 32.0
+color = Color(0.22, 0.24, 0.3, 1)
+
+[node name="PlatformA" type="StaticBody2D" parent="."]
+position = Vector2(450, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="PlatformA"]
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="PlatformB" type="StaticBody2D" parent="."]
+position = Vector2(850, 470)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="PlatformB"]
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="PlatformC" type="StaticBody2D" parent="."]
+position = Vector2(1450, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformC"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="PlatformC"]
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="PlatformD" type="StaticBody2D" parent="."]
+position = Vector2(1900, 470)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="PlatformD"]
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="PlatformE" type="StaticBody2D" parent="."]
+position = Vector2(2250, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformE"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="PlatformE"]
+offset_left = -100.0
+offset_top = -12.0
+offset_right = 100.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="Checkpoint" type="Area2D" parent="."]
+position = Vector2(1320, 600)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("6_checkpoint")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoint"]
+shape = SubResource("RectangleShape2D_checkpoint")
+
+[node name="Visual" type="Sprite2D" parent="Checkpoint"]
+position = Vector2(0, 0)
+texture_filter = 0
+texture = ExtResource("8_pillar")
+modulate = Color(0.5, 0.5, 0.6, 1)
+
+[node name="Label" type="Label" parent="Checkpoint"]
+offset_left = -48.0
+offset_top = -88.0
+offset_right = 48.0
+offset_bottom = -68.0
+text = "Checkpoint"
+horizontal_alignment = 1
+
+[node name="Gate" type="Sprite2D" parent="."]
+position = Vector2(2450, 592)
+texture_filter = 0
+texture = ExtResource("7_gate")
+
+[node name="GateLabel" type="Label" parent="."]
+offset_left = 2380.0
+offset_top = 440.0
+offset_right = 2520.0
+offset_bottom = 460.0
+text = "THE GATE"
+horizontal_alignment = 1
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 900.0
+offset_bottom = 110.0
+text = "THE THRESHOLD - Chapter 1
+Move: A / D   Jump: Space / W   Attack: J   Crouch: S
+Dodge: Shift   Block: L   Parry: block just before a hit
+Transform (F): Arash - Piercing Strike"
