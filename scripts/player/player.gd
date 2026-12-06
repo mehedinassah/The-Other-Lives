@@ -30,6 +30,10 @@ class_name Player
 @export var block_cooldown: float = 1.0
 @export var max_health: int = 5
 
+const IDLE_TEX: Texture2D = preload("res://assets/sprites/player.png")
+const WALK_A_TEX: Texture2D = preload("res://assets/sprites/player_walk_a.png")
+const WALK_B_TEX: Texture2D = preload("res://assets/sprites/player_walk_b.png")
+
 var health: int = 5
 var facing: float = 1.0
 var is_blocking: bool = false
@@ -46,6 +50,8 @@ var _block_timer: float = 1.0
 var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
 var _half_damage_accum: float = 0.0
+var _anim_timer: float = 0.0
+var _walk_frame: bool = false
 var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 
@@ -238,6 +244,7 @@ func _respawn() -> void:
 	_attack_timer = 0.0
 	_end_attack()
 	_invuln_timer = 1.0
+	sprite.texture = IDLE_TEX
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health
 

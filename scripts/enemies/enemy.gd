@@ -1,10 +1,11 @@
 extends CharacterBody2D
 class_name Enemy
 
-# Phase 1 - One ordinary enemy: a training dummy that now attacks.
+# Phase 1 - One ordinary enemy: it patrols, chases the player, attacks.
 # It has health, takes sword damage, flashes, dies and respawns.
 # When the player is close, it winds up (yellow), then strikes.
 # The player can dodge through the strike, or block it while facing it.
+# Walk animation: legs alternate while it moves, so it feels alive.
 
 @export var max_health: int = 3
 @export var respawn_time: float = 2.0
@@ -13,6 +14,15 @@ class_name Enemy
 @export var attack_cooldown: float = 2.0
 @export var windup_time: float = 0.5
 @export var strike_duration: float = 0.15
+@export var patrol_speed: float = 45.0
+@export var chase_speed: float = 80.0
+@export var chase_range: float = 220.0
+@export var patrol_left: float = 650.0
+@export var patrol_right: float = 1150.0
+
+const IDLE_TEX: Texture2D = preload("res://assets/sprites/enemy.png")
+const WALK_A_TEX: Texture2D = preload("res://assets/sprites/enemy_walk_a.png")
+const WALK_B_TEX: Texture2D = preload("res://assets/sprites/enemy_walk_b.png")
 
 var health: int = 3
 var _dead: bool = false
@@ -26,6 +36,10 @@ var _is_winding_up: bool = false
 var _hit_bodies: Array = []
 var _player: Node2D = null
 var _dodge_passable: bool = false
+var _patrol_direction: float = -1.0
+var _stagger_timer: float = 0.0
+var _anim_timer: float = 0.0
+var _walk_frame: bool = false
 
 @onready var visual: Sprite2D = $Visual
 @onready var hp_label: Label = $HpLabel
@@ -37,9 +51,6 @@ func is_striking() -> bool:
 	return attack_area.monitoring
 
 func set_dodge_passable(passable: bool) -> void:
-	# While the player dodges, they pass through this enemy instead of
-	# getting stuck on it. The attack area stays active, so the
-	# dodge timing rules (no damage / half damage) still apply.
 	_dodge_passable = passable
 	_update_collision()
 
@@ -56,7 +67,6 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	# Fall out of the world: respawn at the spawn point.
-	# This happens if the enemy is knocked off the platform / floor edge.
 	if global_position.y > 900.0:
 		_respawn()
 		return
@@ -67,18 +77,17 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_on_floor():
 		velocity.y += get_gravity().y * delta
-	else:
-		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and not _is_winding_up:
 			visual.modulate = Color(1, 1, 1, 1)
+	if _stagger_timer > 0.0:
+		_stagger_timer -= delta
 
 	# Find the player in the same scene.
 	if _player == null:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player == null:
-			# Fallback: the player is the sibling named Player in the test room.
 			_player = get_parent().get_node_or_null("Player")
 
 	# Attack logic: windup, then strike, then cooldown.
@@ -100,6 +109,39 @@ func _physics_process(delta: float) -> void:
 			_is_winding_up = true
 			_windup_timer = windup_time
 			visual.modulate = Color(1, 0.9, 0.3, 1)
+
+	# Movement: stagger after a hit, stand still while winding up / striking,
+	# chase the player when close, otherwise patrol back and forth.
+	if _stagger_timer > 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, 800.0 * delta)
+	elif _is_winding_up or _strike_timer > 0.0:
+		velocity.x = 0.0
+	elif _player != null:
+		var to_player: float = _player.global_position.x - global_position.x
+		var distance: float = abs(to_player)
+		var vertical: float = abs(_player.global_position.y - global_position.y)
+		if distance < chase_range and vertical < 80.0:
+			var direction: float = 1.0 if to_player > 0.0 else -1.0
+			velocity.x = direction * chase_speed
+			visual.scale.x = direction
+		else:
+			if global_position.x <= patrol_left:
+				_patrol_direction = 1.0
+			elif global_position.x >= patrol_right:
+				_patrol_direction = -1.0
+			velocity.x = _patrol_direction * patrol_speed
+			visual.scale.x = _patrol_direction
+
+	# Walk animation: legs alternate while moving on the floor.
+	if is_on_floor() and absf(velocity.x) > 10.0 and _stagger_timer <= 0.0:
+		_anim_timer -= delta
+		if _anim_timer <= 0.0:
+			_anim_timer = 0.14
+			_walk_frame = not _walk_frame
+			visual.texture = WALK_A_TEX if _walk_frame else WALK_B_TEX
+	else:
+		visual.texture = IDLE_TEX
+		_anim_timer = 0.0
 
 	move_and_slide()
 
@@ -136,6 +178,11 @@ func take_damage(amount: int, from_direction: float) -> void:
 	_update_hp_label()
 	visual.modulate = Color(1.8, 1.8, 1.8, 1)
 	_flash_timer = 0.12
+	# A hit staggers it and interrupts a wind-up, so sword hits feel strong.
+	_stagger_timer = 0.25
+	if _is_winding_up:
+		_is_winding_up = false
+		_attack_cooldown_timer = 1.0
 	velocity.x = from_direction * 160.0
 	if health <= 0:
 		_die()
@@ -156,9 +203,12 @@ func _respawn() -> void:
 	velocity = Vector2.ZERO
 	_is_winding_up = false
 	_strike_timer = 0.0
+	_stagger_timer = 0.0
+	_patrol_direction = -1.0
 	attack_area.monitoring = false
 	attack_visual.visible = false
 	visual.visible = true
+	visual.texture = IDLE_TEX
 	visual.modulate = Color(1, 1, 1, 1)
 	_dodge_passable = false
 	_update_collision()
