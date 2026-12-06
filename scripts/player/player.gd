@@ -1,20 +1,22 @@
 extends CharacterBody2D
 class_name Player
 
-# Phase 1 - Core feel prototype: movement, jump, sword, dodge, block.
-# Arash comes next, one small step at a time.
-# First pixel-art sprite: a blue knight. Still placeholder art,
-# but now a real character shape instead of a plain rectangle.
+# Stage 1 (Master Prompt) - Animation states and transitions.
+# The player now has distinct poses for idle, walk, jump, fall, land,
+# crouch, dodge, attack, hurt and death. Pose frames are TEMPORARY
+# PLACEHOLDER pixel art (see assets/make_pose_sprites.py) - proper
+# hand-drawn poses can replace them later with the same filenames.
 #
 # Combat rules, as set by the user 2026-12-06:
 # - Block: hold L / right mouse, max 1 second per hold. While the shield
 #   is up and you face the attacker, a normal enemy hit does NO damage.
 #   After 1 second the shield breaks and you cannot block again for 1 second.
-#   Block only works from the front - an attack from behind still hits.
 # - Dodge: Shift / K + a direction (D+Shift right, A+Shift left).
 #   You dash a few blocks and pass THROUGH enemies in the way.
 #   Dodge before the attack lands: no damage.
 #   Dodge while an attack is already swinging: half damage.
+# - Crouch: hold S / Down. Smaller hitbox, cannot move / jump / attack
+#   while crouched. Used to duck under horizontal attacks (Stage 4).
 
 @export var speed: float = 220.0
 @export var jump_velocity: float = -420.0
@@ -33,11 +35,20 @@ class_name Player
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/player.png")
 const WALK_A_TEX: Texture2D = preload("res://assets/sprites/player_walk_a.png")
 const WALK_B_TEX: Texture2D = preload("res://assets/sprites/player_walk_b.png")
+const JUMP_TEX: Texture2D = preload("res://assets/sprites/player_jump.png")
+const FALL_TEX: Texture2D = preload("res://assets/sprites/player_fall.png")
+const CROUCH_TEX: Texture2D = preload("res://assets/sprites/player_crouch.png")
+const DODGE_TEX: Texture2D = preload("res://assets/sprites/player_dodge.png")
+const ATTACK_TEX: Texture2D = preload("res://assets/sprites/player_attack.png")
+const HURT_TEX: Texture2D = preload("res://assets/sprites/player_hurt.png")
+const DEAD_TEX: Texture2D = preload("res://assets/sprites/player_dead.png")
 
 var health: int = 5
 var facing: float = 1.0
 var is_blocking: bool = false
 var is_dodging: bool = false
+var is_crouching: bool = false
+var is_dead: bool = false
 var _cooldown_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _dodge_timer: float = 0.0
@@ -52,10 +63,15 @@ var _was_blocking: bool = false
 var _half_damage_accum: float = 0.0
 var _anim_timer: float = 0.0
 var _walk_frame: bool = false
+var _land_timer: float = 0.0
+var _death_timer: float = 0.0
+var _was_in_air: bool = false
+var _fall_velocity: float = 0.0
 var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 
 @onready var sprite: Sprite2D = $Visual
+@onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var sword_area: Area2D = $SwordArea
 @onready var sword_visual: Sprite2D = $SwordArea/SwordVisual
 @onready var block_visual: Sprite2D = $BlockVisual
@@ -72,12 +88,21 @@ func _ready() -> void:
 	_update_hp_label()
 
 func _physics_process(delta: float) -> void:
+	# Dead: lie flat briefly, then respawn. No input while dead.
+	if is_dead:
+		_death_timer -= delta
+		if _death_timer <= 0.0:
+			_respawn()
+		return
 	# Fall out of the world: respawn at the start, with full health.
 	if global_position.y > 900.0:
 		_respawn()
 		return
-	if not is_on_floor():
+
+	var was_on_floor: bool = is_on_floor()
+	if not was_on_floor:
 		velocity.y += get_gravity().y * delta
+		_fall_velocity = velocity.y
 
 	# Timers.
 	if _cooldown_timer > 0.0:
@@ -88,6 +113,8 @@ func _physics_process(delta: float) -> void:
 		_block_cooldown_timer -= delta
 	if _invuln_timer > 0.0:
 		_invuln_timer -= delta
+	if _land_timer > 0.0:
+		_land_timer -= delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0:
@@ -97,15 +124,17 @@ func _physics_process(delta: float) -> void:
 		if _attack_timer <= 0.0:
 			_end_attack()
 
+	# Crouch - hold S / Down, on the ground, not dodging / blocking.
+	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dodging and not is_blocking
+	_update_collision_shape()
+
 	# Block - hold L or right mouse, max 1 second. Stand still, no attack.
-	# After 1 second the shield breaks and block is locked for 1 second.
-	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dodging and _block_cooldown_timer <= 0.0
+	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dodging and not is_crouching and _block_cooldown_timer <= 0.0
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
 		_block_timer -= delta
 		if _block_timer <= 0.0:
-			# Shield breaks: no block, 1 second cooldown before you can block again.
 			is_blocking = false
 			_block_timer = block_max_time
 			_block_cooldown_timer = block_cooldown
@@ -114,18 +143,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		is_blocking = false
 		if _was_blocking:
-			# Released early: next hold gets a fresh full second.
 			_block_timer = block_max_time
 	_was_blocking = is_blocking
 	block_visual.visible = is_blocking
 	if is_blocking:
 		block_visual.position = Vector2(20.0 * facing, -24.0)
-		# Shield fades as its 1 second runs out, so you can feel it ending.
 		var remaining: float = clampf(_block_timer / block_max_time, 0.0, 1.0)
 		block_visual.modulate = Color(1, 1, 1, 0.4 + 0.6 * remaining)
 
 	# Dodge - Shift or K + direction. D+Shift dodges right, A+Shift left.
-	if Input.is_action_just_pressed("dodge") and _dodge_cooldown_timer <= 0.0 and is_on_floor() and not is_dodging and not is_blocking:
+	if Input.is_action_just_pressed("dodge") and _dodge_cooldown_timer <= 0.0 and is_on_floor() and not is_dodging and not is_blocking and not is_crouching:
 		is_dodging = true
 		_dodge_timer = dodge_duration
 		_dodge_cooldown_timer = dodge_cooldown
@@ -133,9 +160,6 @@ func _physics_process(delta: float) -> void:
 		var dodge_input: float = Input.get_axis("move_left", "move_right")
 		if dodge_input != 0.0:
 			_dodge_direction = 1.0 if dodge_input > 0.0 else -1.0
-		# Was an attack already swinging when we dodged? Then this is a
-		# late dodge and a hit during it does half damage. Otherwise the
-		# dodge was before the attack, and a hit during it does no damage.
 		_dodge_was_late = _is_any_enemy_striking()
 		_set_enemies_passable(true)
 
@@ -146,12 +170,12 @@ func _physics_process(delta: float) -> void:
 			is_dodging = false
 			_set_enemies_passable(false)
 	else:
-		# Jump - only from the floor for now, no double jump in Phase 1.
-		if Input.is_action_just_pressed("jump") and is_on_floor() and not is_blocking:
+		# Jump - only from the floor, not while blocking or crouching.
+		if Input.is_action_just_pressed("jump") and is_on_floor() and not is_blocking and not is_crouching:
 			velocity.y = jump_velocity
-		# Left / right movement. No movement while blocking.
+		# Left / right movement. No movement while blocking or crouching.
 		var direction: float = Input.get_axis("move_left", "move_right")
-		if is_blocking:
+		if is_blocking or is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
 			velocity.x = move_toward(velocity.x, direction * speed, acceleration * delta)
@@ -160,11 +184,69 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
-		# Sword attack - J or left mouse click. Not while blocking or dodging.
-		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking:
+		# Sword attack - J or left mouse click. Not while blocking, dodging or crouching.
+		# Air attacks are allowed: jumping over an enemy and slashing down is a real option.
+		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking and not is_crouching:
 			_start_attack()
 
+	_was_in_air = not was_on_floor
 	move_and_slide()
+
+	# Landing: a short squash when we hit the ground after falling.
+	if _was_in_air and is_on_floor():
+		_land_timer = 0.14 if _fall_velocity > 350.0 else 0.08
+		_fall_velocity = 0.0
+
+	_update_animation(delta)
+
+func _update_collision_shape() -> void:
+	# Crouching shrinks the hitbox so horizontal attacks can pass over.
+	var shape: RectangleShape2D = collision_shape.shape as RectangleShape2D
+	if shape == null:
+		return
+	if is_crouching:
+		shape.size = Vector2(32, 28)
+		collision_shape.position = Vector2(0, -14)
+	else:
+		shape.size = Vector2(32, 48)
+		collision_shape.position = Vector2(0, -24)
+
+func _update_animation(delta: float) -> void:
+	# Pose priority: dead > land squash > dodge > attack > hurt > block >
+	# crouch > jump / fall > walk > idle. One pose at a time, so the
+	# body always tells you what the character is doing.
+	sprite.position = Vector2(0, -24)
+	if is_dead:
+		sprite.texture = DEAD_TEX
+		sprite.position = Vector2(0, -12)
+		return
+	# Landing squash: wide and short for a moment, then back to normal.
+	if _land_timer > 0.0:
+		sprite.scale = Vector2(facing * 1.15, 0.85)
+		sprite.texture = IDLE_TEX
+		return
+	sprite.scale = Vector2(facing, 1.0)
+	if is_dodging:
+		sprite.texture = DODGE_TEX
+	elif _attack_timer > 0.0:
+		sprite.texture = ATTACK_TEX
+	elif _flash_timer > 0.0:
+		sprite.texture = HURT_TEX
+	elif is_blocking:
+		sprite.texture = IDLE_TEX
+	elif is_crouching:
+		sprite.texture = CROUCH_TEX
+	elif not is_on_floor():
+		sprite.texture = JUMP_TEX if velocity.y < 0.0 else FALL_TEX
+	elif absf(velocity.x) > 20.0:
+		_anim_timer -= delta
+		if _anim_timer <= 0.0:
+			_anim_timer = 0.12
+			_walk_frame = not _walk_frame
+			sprite.texture = WALK_A_TEX if _walk_frame else WALK_B_TEX
+	else:
+		sprite.texture = IDLE_TEX
+		_anim_timer = 0.0
 
 func _is_any_enemy_striking() -> bool:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
@@ -199,14 +281,13 @@ func _on_sword_body_entered(body: Node2D) -> void:
 	body.take_damage(attack_damage, facing)
 
 func take_damage(amount: int, from_direction: float) -> void:
-	# Brief protection right after respawning.
+	if is_dead:
+		return
 	if _invuln_timer > 0.0:
 		return
-	# Dodge: before the attack = no damage, while the attack is swinging = half.
 	if is_dodging:
 		if not _dodge_was_late:
 			return
-		# Half damage. Two half-hits add up to 1 HP lost.
 		_half_damage_accum += float(amount) * 0.5
 		if _half_damage_accum >= 1.0:
 			var lost: int = int(_half_damage_accum)
@@ -216,12 +297,8 @@ func take_damage(amount: int, from_direction: float) -> void:
 			sprite.modulate = Color(1, 0.4, 0.4, 1)
 			_flash_timer = 0.15
 			if health <= 0:
-				_respawn()
+				_die()
 		return
-	# Block: only from the front. from_direction is the knockback direction
-	# (away from the attacker), so facing the attacker means facing is
-	# the OPPOSITE of from_direction. That sign was the old bug - block
-	# never worked because it compared facing == from_direction.
 	if is_blocking and facing == -from_direction:
 		velocity.x = from_direction * 120.0
 		return
@@ -231,20 +308,39 @@ func take_damage(amount: int, from_direction: float) -> void:
 	_flash_timer = 0.15
 	velocity.x = from_direction * 220.0
 	if health <= 0:
-		_respawn()
+		_die()
+
+func _die() -> void:
+	is_dead = true
+	_death_timer = 0.8
+	is_dodging = false
+	is_blocking = false
+	_set_enemies_passable(false)
+	_end_attack()
+	velocity = Vector2.ZERO
+	sprite.texture = DEAD_TEX
+	sprite.position = Vector2(0, -12)
+	hp_label.text = "HP: 0"
 
 func _respawn() -> void:
 	health = max_health
 	_half_damage_accum = 0.0
+	is_dead = false
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
 	is_dodging = false
 	is_blocking = false
+	is_crouching = false
 	_set_enemies_passable(false)
 	_attack_timer = 0.0
 	_end_attack()
 	_invuln_timer = 1.0
+	_land_timer = 0.0
 	sprite.texture = IDLE_TEX
+	sprite.position = Vector2(0, -24)
+	sprite.scale = Vector2(facing, 1.0)
+	sprite.modulate = Color(1, 1, 1, 1)
+	_update_collision_shape()
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health
 

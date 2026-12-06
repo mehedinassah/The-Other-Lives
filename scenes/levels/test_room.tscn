@@ -52,6 +52,6 @@ offset_top = 24.0
 offset_right = 900.0
 offset_bottom = 110.0
 text = "THE OTHER LIVES - Test Room
-Move: A / D or Arrow Keys   Jump: Space / W   Attack: J or Left Click
+Move: A / D   Jump: Space / W   Attack: J or Left Click   Crouch: S or Down
 Dodge: Shift or K (D+Shift right, A+Shift left, passes through enemy)
 Block (hold, max 1s): L or Right Click"

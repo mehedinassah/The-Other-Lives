@@ -1,11 +1,14 @@
 extends CharacterBody2D
 class_name Enemy
 
-# Phase 1 - One ordinary enemy: it patrols, chases the player, attacks.
-# It has health, takes sword damage, flashes, dies and respawns.
-# When the player is close, it winds up (yellow), then strikes.
-# The player can dodge through the strike, or block it while facing it.
-# Walk animation: legs alternate while it moves, so it feels alive.
+# Stage 1 (Master Prompt) - Animation states and transitions.
+# The enemy now has distinct poses for idle, walk, windup, strike,
+# hurt/stagger and death (lying flat, instead of just vanishing).
+# Pose frames are TEMPORARY PLACEHOLDER pixel art - proper art can
+# replace them later with the same filenames.
+# It patrols, chases the player, and attacks. When the player is close,
+# it winds up (yellow), then strikes. The player can dodge through the
+# strike, or block it while facing it.
 
 @export var max_health: int = 3
 @export var respawn_time: float = 2.0
@@ -23,6 +26,10 @@ class_name Enemy
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/enemy.png")
 const WALK_A_TEX: Texture2D = preload("res://assets/sprites/enemy_walk_a.png")
 const WALK_B_TEX: Texture2D = preload("res://assets/sprites/enemy_walk_b.png")
+const WINDUP_TEX: Texture2D = preload("res://assets/sprites/enemy_windup.png")
+const STRIKE_TEX: Texture2D = preload("res://assets/sprites/enemy_strike.png")
+const HURT_TEX: Texture2D = preload("res://assets/sprites/enemy_hurt.png")
+const DEAD_TEX: Texture2D = preload("res://assets/sprites/enemy_dead.png")
 
 var health: int = 3
 var _dead: bool = false
@@ -132,8 +139,24 @@ func _physics_process(delta: float) -> void:
 			velocity.x = _patrol_direction * patrol_speed
 			visual.scale.x = _patrol_direction
 
-	# Walk animation: legs alternate while moving on the floor.
-	if is_on_floor() and absf(velocity.x) > 10.0 and _stagger_timer <= 0.0:
+	# Pose priority: dead > hurt > windup > strike > walk > idle.
+	_update_animation(delta)
+
+	move_and_slide()
+
+func _update_animation(delta: float) -> void:
+	visual.position = Vector2(0, -24)
+	if _dead:
+		visual.texture = DEAD_TEX
+		visual.position = Vector2(0, -12)
+		return
+	if _flash_timer > 0.0:
+		visual.texture = HURT_TEX
+	elif _is_winding_up:
+		visual.texture = WINDUP_TEX
+	elif _strike_timer > 0.0:
+		visual.texture = STRIKE_TEX
+	elif is_on_floor() and absf(velocity.x) > 10.0 and _stagger_timer <= 0.0:
 		_anim_timer -= delta
 		if _anim_timer <= 0.0:
 			_anim_timer = 0.14
@@ -142,8 +165,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		visual.texture = IDLE_TEX
 		_anim_timer = 0.0
-
-	move_and_slide()
 
 func _start_strike() -> void:
 	_strike_timer = strike_duration
@@ -192,7 +213,10 @@ func _die() -> void:
 	_is_winding_up = false
 	_end_strike()
 	_respawn_timer = respawn_time
-	visual.visible = false
+	# Lie flat on the ground for the respawn delay, instead of vanishing.
+	visual.visible = true
+	visual.texture = DEAD_TEX
+	visual.position = Vector2(0, -12)
 	_update_collision()
 	hp_label.text = "Defeated!"
 
@@ -209,6 +233,7 @@ func _respawn() -> void:
 	attack_visual.visible = false
 	visual.visible = true
 	visual.texture = IDLE_TEX
+	visual.position = Vector2(0, -24)
 	visual.modulate = Color(1, 1, 1, 1)
 	_dodge_passable = false
 	_update_collision()
