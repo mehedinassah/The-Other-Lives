@@ -310,6 +310,15 @@ func _start_attack() -> void:
 		sword_area.position = Vector2(32.0 * facing, -24.0)
 		sword_visual.rotation_degrees = 0.0
 		sword_visual.scale = Vector2(facing * 1.3, 1.3)
+	elif not is_on_floor() and velocity.y < 0.0:
+		# Rising in the air: upward slash, sword pointing up.
+		_attack_type = AttackType.UPWARD
+		_attack_damage = 1
+		_cooldown_timer = attack_cooldown + 0.05
+		_attack_timer = attack_duration
+		sword_area.position = Vector2(10.0 * facing, -52.0)
+		sword_visual.rotation_degrees = -90.0 * facing
+		sword_visual.scale = Vector2(facing, 1.0)
 	elif not is_on_floor() and velocity.y > 0.0:
 		# Falling in the air: downward slash, sword pointing down.
 		_attack_type = AttackType.DOWNWARD

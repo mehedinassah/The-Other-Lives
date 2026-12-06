@@ -17,12 +17,12 @@ class_name Enemy
 # Sprite is the swordsman placeholder (assets/make_swordsman_sprites.py).
 # Proper hand-drawn swordsman art can replace it later.
 
-@export var max_health: int = 3
+@export var max_health: int = 4
 @export var respawn_time: float = 2.0
 @export var patrol_speed: float = 45.0
-@export var chase_speed: float = 80.0
+@export var chase_speed: float = 110.0
 @export var detect_range: float = 300.0
-@export var sword_range: float = 95.0
+@export var sword_range: float = 60.0
 @export var patrol_left: float = 650.0
 @export var patrol_right: float = 1150.0
 
@@ -33,9 +33,9 @@ enum AttackKind { SLASH, OVERHEAD, THRUST }
 # area_y -44 is head height: crouching ducks under it. Overhead is -24:
 # it comes down low, so crouching does NOT evade it - block or dodge instead.
 const ATTACKS: Array = [
-	{"name": "slash", "windup": 0.4, "strike": 0.15, "damage": 1, "range": 90.0, "recovery": 0.7, "lunge": 0.0, "reach": 28.0, "area_y": -44.0},
-	{"name": "overhead", "windup": 0.7, "strike": 0.2, "damage": 2, "range": 100.0, "recovery": 1.2, "lunge": 0.0, "reach": 28.0, "area_y": -24.0},
-	{"name": "thrust", "windup": 0.35, "strike": 0.18, "damage": 1, "range": 130.0, "recovery": 0.9, "lunge": 220.0, "reach": 42.0, "area_y": -44.0},
+	{"name": "slash", "windup": 0.4, "strike": 0.15, "damage": 1, "range": 90.0, "recovery": 0.7, "lunge": 0.0, "reach": 36.0, "area_y": -44.0},
+	{"name": "overhead", "windup": 0.7, "strike": 0.2, "damage": 2, "range": 100.0, "recovery": 1.2, "lunge": 0.0, "reach": 36.0, "area_y": -24.0},
+	{"name": "thrust", "windup": 0.45, "strike": 0.18, "damage": 1, "range": 130.0, "recovery": 0.9, "lunge": 220.0, "reach": 42.0, "area_y": -44.0},
 ]
 
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/swordsman.png")
@@ -174,7 +174,7 @@ func _physics_process(delta: float) -> void:
 			# Move to sword range, then stop - do not run into the player.
 			if distance <= sword_range or vertical > 120.0:
 				velocity.x = 0.0
-				_set_state(State.OBSERVE, 0.45)
+				_set_state(State.OBSERVE, 0.35)
 			else:
 				var direction: float = 1.0 if to_player > 0.0 else -1.0
 				velocity.x = direction * chase_speed
@@ -188,10 +188,17 @@ func _physics_process(delta: float) -> void:
 				_decide_next(distance, vertical)
 		State.PREPARE:
 			# Wind-up: readable telegraph, face the player, stand still.
+			# Colour tells you which attack is coming: yellow = slash,
+			# orange = overhead, blue = thrust.
 			velocity.x = 0.0
 			if _player != null:
 				visual.scale.x = 1.0 if to_player > 0.0 else -1.0
-			visual.modulate = Color(1, 0.9, 0.3, 1)
+			if _attack_kind == AttackKind.OVERHEAD:
+				visual.modulate = Color(1, 0.5, 0.2, 1)
+			elif _attack_kind == AttackKind.THRUST:
+				visual.modulate = Color(0.6, 0.8, 1, 1)
+			else:
+				visual.modulate = Color(1, 0.9, 0.3, 1)
 			if _state_timer <= 0.0:
 				_start_strike()
 		State.ATTACK:
@@ -206,7 +213,7 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER:
 			velocity.x = 0.0
 			if _state_timer <= 0.0:
-				_set_state(State.OBSERVE, 0.4)
+				_set_state(State.OBSERVE, 0.3)
 		State.GUARD:
 			# Sword up, blocking. Player hits during guard do no damage.
 			velocity.x = 0.0
@@ -228,7 +235,7 @@ func _physics_process(delta: float) -> void:
 				if health <= 1:
 					_set_state(State.RETREAT, 0.6)
 				else:
-					_set_state(State.OBSERVE, 0.35)
+					_set_state(State.OBSERVE, 0.25)
 		State.STUNNED:
 			# Vulnerable after a blocked overhead. Takes double damage.
 			velocity.x = 0.0
@@ -245,7 +252,7 @@ func _decide_next(distance: float, vertical: float) -> void:
 		_set_state(State.IDLE, 0.0)
 		return
 	# If the player is swinging, sometimes guard instead of attacking.
-	if _player.has_method("is_attacking") and _player.is_attacking() and randf() < 0.4:
+	if _player.has_method("is_attacking") and _player.is_attacking() and randf() < 0.5:
 		_set_state(State.GUARD, 0.5)
 		return
 	# Low health: sometimes retreat instead of pressing the attack.
