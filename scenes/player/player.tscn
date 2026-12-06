@@ -13,5 +13,9 @@ position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_player")
 
 [node name="Visual" type="ColorRect" parent="."]
-offsets = Rect2(-16, -48, 32, 48)
+pivot_offset = Vector2(16, 24)
+offset_left = -16.0
+offset_top = -48.0
+offset_right = 16.0
+offset_bottom = 0.0
 color = Color(0.35, 0.65, 0.95, 1)
