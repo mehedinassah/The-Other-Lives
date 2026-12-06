@@ -79,6 +79,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if _dead:
 		_respawn_timer -= delta
+		# A body that dies in the air must fall to the ground,
+		# not float where it died.
+		if not is_on_floor():
+			velocity.y += get_gravity().y * delta
+		move_and_slide()
 		if _respawn_timer <= 0.0:
 			_respawn()
 		return

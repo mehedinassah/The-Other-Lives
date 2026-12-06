@@ -88,9 +88,15 @@ func _ready() -> void:
 	_update_hp_label()
 
 func _physics_process(delta: float) -> void:
-	# Dead: lie flat briefly, then respawn. No input while dead.
+	# Dead: lie flat briefly, then respawn. No input while dead,
+	# but gravity still applies - a body that dies in the air must
+	# fall to the ground instead of floating where it died.
 	if is_dead:
 		_death_timer -= delta
+		if not is_on_floor():
+			velocity.y += get_gravity().y * delta
+		move_and_slide()
+		_update_animation(delta)
 		if _death_timer <= 0.0:
 			_respawn()
 		return
