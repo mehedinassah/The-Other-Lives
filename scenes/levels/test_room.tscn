@@ -1,0 +1,46 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(220, 24)
+
+[node name="TestRoom" type="Node2D"]
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(160, 500)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+position_smoothing_enabled = true
+
+[node name="Floor" type="StaticBody2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+position = Vector2(640, 688)
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Visual" type="ColorRect" parent="Floor"]
+offsets = Rect2(0, 656, 1280, 64)
+color = Color(0.22, 0.24, 0.3, 1)
+
+[node name="Platform" type="StaticBody2D" parent="."]
+position = Vector2(700, 520)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="Platform"]
+offsets = Rect2(-110, -12, 220, 24)
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 700.0
+offset_bottom = 80.0
+text = "THE OTHER LIVES - Test Room
+Move: A / D or Arrow Keys   Jump: Space / W"
