@@ -1,6 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="2_player"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shield.png" id="3_shield"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sword.png" id="4_sword"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(32, 48)
@@ -17,20 +20,15 @@ script = ExtResource("1_player")
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_player")
 
-[node name="Visual" type="ColorRect" parent="."]
-pivot_offset = Vector2(16, 24)
-offset_left = -16.0
-offset_top = -48.0
-offset_right = 16.0
-offset_bottom = 0.0
-color = Color(0.35, 0.65, 0.95, 1)
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture_filter = 0
+texture = ExtResource("2_player")
 
-[node name="BlockVisual" type="ColorRect" parent="."]
-offset_left = -20.0
-offset_top = -52.0
-offset_right = 20.0
-offset_bottom = 4.0
-color = Color(0.5, 0.9, 1, 0.35)
+[node name="BlockVisual" type="Sprite2D" parent="."]
+position = Vector2(20, -24)
+texture_filter = 0
+texture = ExtResource("3_shield")
 
 [node name="HpLabel" type="Label" parent="."]
 offset_left = -32.0
@@ -49,9 +47,6 @@ monitoring = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SwordArea"]
 shape = SubResource("RectangleShape2D_sword")
 
-[node name="SwordVisual" type="ColorRect" parent="SwordArea"]
-offset_left = -22.0
-offset_top = -14.0
-offset_right = 22.0
-offset_bottom = 14.0
-color = Color(1, 0.9, 0.4, 1)
+[node name="SwordVisual" type="Sprite2D" parent="SwordArea"]
+texture_filter = 0
+texture = ExtResource("4_sword")

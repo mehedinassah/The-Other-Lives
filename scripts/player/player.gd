@@ -3,7 +3,8 @@ class_name Player
 
 # Phase 1 - Core feel prototype: movement, jump, sword, dodge, block.
 # Arash comes next, one small step at a time.
-# No final art yet - the player is a placeholder coloured rectangle.
+# First pixel-art sprite: a blue knight. Still placeholder art,
+# but now a real character shape instead of a plain rectangle.
 
 @export var speed: float = 220.0
 @export var jump_velocity: float = -420.0
@@ -31,10 +32,10 @@ var _flash_timer: float = 0.0
 var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 
-@onready var sprite: ColorRect = $Visual
+@onready var sprite: Sprite2D = $Visual
 @onready var sword_area: Area2D = $SwordArea
-@onready var sword_visual: ColorRect = $SwordArea/SwordVisual
-@onready var block_visual: ColorRect = $BlockVisual
+@onready var sword_visual: Sprite2D = $SwordArea/SwordVisual
+@onready var block_visual: Sprite2D = $BlockVisual
 @onready var hp_label: Label = $HpLabel
 
 func _ready() -> void:
@@ -66,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0:
-			sprite.color = Color(0.35, 0.65, 0.95, 1)
+			sprite.modulate = Color(1, 1, 1, 1)
 	if _attack_timer > 0.0:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
@@ -75,6 +76,8 @@ func _physics_process(delta: float) -> void:
 	# Block - hold L or right mouse. Stand still, no attack while blocking.
 	is_blocking = Input.is_action_pressed("block") and is_on_floor() and not is_dodging
 	block_visual.visible = is_blocking
+	if is_blocking:
+		block_visual.position = Vector2(20.0 * facing, -24.0)
 
 	# Dodge - Shift or K. Quick dash with i-frames, ground only for now.
 	if Input.is_action_just_pressed("dodge") and _dodge_cooldown_timer <= 0.0 and is_on_floor() and not is_dodging and not is_blocking:
@@ -119,6 +122,7 @@ func _start_attack() -> void:
 	_attack_timer = attack_duration
 	_hit_bodies.clear()
 	sword_area.position = Vector2(28.0 * facing, -24.0)
+	sword_visual.scale.x = facing
 	sword_area.monitoring = true
 	sword_visual.visible = true
 
@@ -144,7 +148,7 @@ func take_damage(amount: int, from_direction: float) -> void:
 		return
 	health -= amount
 	_update_hp_label()
-	sprite.color = Color(1, 0.4, 0.4, 1)
+	sprite.modulate = Color(1, 0.4, 0.4, 1)
 	_flash_timer = 0.15
 	velocity.x = from_direction * 220.0
 	if health <= 0:

@@ -26,11 +26,11 @@ var _is_winding_up: bool = false
 var _hit_bodies: Array = []
 var _player: Node2D = null
 
-@onready var visual: ColorRect = $Visual
+@onready var visual: Sprite2D = $Visual
 @onready var hp_label: Label = $HpLabel
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var attack_area: Area2D = $AttackArea
-@onready var attack_visual: ColorRect = $AttackArea/AttackVisual
+@onready var attack_visual: Sprite2D = $AttackArea/AttackVisual
 
 func _ready() -> void:
 	health = max_health
@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and not _is_winding_up:
-			visual.color = Color(0.85, 0.3, 0.3, 1)
+			visual.modulate = Color(1, 1, 1, 1)
 
 	# Find the player in the same scene.
 	if _player == null:
@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		if distance < attack_range and vertical < 80.0:
 			_is_winding_up = true
 			_windup_timer = windup_time
-			visual.color = Color(1, 0.9, 0.3, 1)
+			visual.modulate = Color(1, 0.9, 0.3, 1)
 
 	move_and_slide()
 
@@ -98,12 +98,12 @@ func _start_strike() -> void:
 	attack_area.position = Vector2(28.0 * direction, -24.0)
 	attack_area.monitoring = true
 	attack_visual.visible = true
-	visual.color = Color(1, 0.55, 0.2, 1)
+	visual.modulate = Color(1, 0.55, 0.2, 1)
 
 func _end_strike() -> void:
 	attack_area.monitoring = false
 	attack_visual.visible = false
-	visual.color = Color(0.85, 0.3, 0.3, 1)
+	visual.modulate = Color(1, 1, 1, 1)
 	_attack_cooldown_timer = attack_cooldown
 
 func _on_attack_body_entered(body: Node2D) -> void:
@@ -120,7 +120,7 @@ func take_damage(amount: int, from_direction: float) -> void:
 		return
 	health -= amount
 	_update_hp_label()
-	visual.color = Color(1, 1, 1, 1)
+	visual.modulate = Color(1.8, 1.8, 1.8, 1)
 	_flash_timer = 0.12
 	velocity.x = from_direction * 160.0
 	if health <= 0:
@@ -145,7 +145,7 @@ func _respawn() -> void:
 	attack_area.monitoring = false
 	attack_visual.visible = false
 	visual.visible = true
-	visual.color = Color(0.85, 0.3, 0.3, 1)
+	visual.modulate = Color(1, 1, 1, 1)
 	collision_shape.set_deferred("disabled", false)
 	_attack_cooldown_timer = 1.0
 	_update_hp_label()
