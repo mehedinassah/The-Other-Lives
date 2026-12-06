@@ -178,6 +178,7 @@ func _start_strike() -> void:
 	if _player != null:
 		direction = 1.0 if _player.global_position.x > global_position.x else -1.0
 	attack_area.position = Vector2(28.0 * direction, -24.0)
+	attack_visual.scale.x = direction
 	attack_area.monitoring = true
 	attack_visual.visible = true
 	visual.modulate = Color(1, 0.55, 0.2, 1)

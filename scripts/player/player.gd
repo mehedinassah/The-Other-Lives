@@ -72,6 +72,7 @@ var _spawn_position: Vector2 = Vector2.ZERO
 
 @onready var sprite: Sprite2D = $Visual
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var crouch_collision_shape: CollisionShape2D = $CrouchCollisionShape2D
 @onready var sword_area: Area2D = $SwordArea
 @onready var sword_visual: Sprite2D = $SwordArea/SwordVisual
 @onready var block_visual: Sprite2D = $BlockVisual
@@ -206,16 +207,12 @@ func _physics_process(delta: float) -> void:
 	_update_animation(delta)
 
 func _update_collision_shape() -> void:
-	# Crouching shrinks the hitbox so horizontal attacks can pass over.
-	var shape: RectangleShape2D = collision_shape.shape as RectangleShape2D
-	if shape == null:
-		return
-	if is_crouching:
-		shape.size = Vector2(32, 28)
-		collision_shape.position = Vector2(0, -14)
-	else:
-		shape.size = Vector2(32, 48)
-		collision_shape.position = Vector2(0, -24)
+	# Crouching swaps to the smaller hitbox so horizontal attacks can
+	# pass over. Two separate shapes are toggled instead of resizing
+	# one shape every frame - resizing a live physics shape every
+	# frame is unreliable and was a suspect in the frozen-in-air bug.
+	collision_shape.disabled = is_crouching
+	crouch_collision_shape.disabled = not is_crouching
 
 func _update_animation(delta: float) -> void:
 	# Pose priority: dead > land squash > dodge > attack > hurt > block >
