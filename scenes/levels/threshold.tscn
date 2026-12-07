@@ -1,4 +1,4 @@
-[gd_scene load_steps=105 format=3]
+[gd_scene load_steps=112 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -54,6 +54,8 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/duelist.tscn" id="59_duelist"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/collapsing_bridge.tscn" id="60_bridgeC"]
 [ext_resource type="Texture2D" path="res://assets/sprites/sword.png" id="61_sword"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/gatekeeper.tscn" id="62_gatekeeper"]
+[ext_resource type="Script" path="res://scripts/levels/boss_arena.gd" id="63_arena"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -206,6 +208,21 @@ size = Vector2(50, 80)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_overheadC"]
 size = Vector2(700, 126)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floorArena_1"]
+size = Vector2(2000, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floorArena_2"]
+size = Vector2(2200, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floorArena_3"]
+size = Vector2(2000, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_arenaTall"]
+size = Vector2(64, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gateTrigger"]
+size = Vector2(96, 200)
 
 [node name="Threshold" type="Node2D"]
 
@@ -485,7 +502,7 @@ patrol_right = 1800.0
 [node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
 position = Vector2(640, 360)
 script = ExtResource("3_camera")
-level_width = 45000.0
+level_width = 51200.0
 
 [node name="Moon" type="Sprite2D" parent="Camera2D"]
 position = Vector2(380, -230)
@@ -599,14 +616,14 @@ text = "Checkpoint"
 horizontal_alignment = 1
 
 [node name="Gate" type="Sprite2D" parent="."]
-position = Vector2(44800, 66)
+position = Vector2(50500, 66)
 texture_filter = 0
 texture = ExtResource("7_gate")
 
 [node name="GateLabel" type="Label" parent="."]
-offset_left = 44730.0
+offset_left = 50430.0
 offset_top = -86.0
-offset_right = 44870.0
+offset_right = 50570.0
 offset_bottom = 460.0
 text = "THE GATE"
 horizontal_alignment = 1
@@ -670,6 +687,21 @@ offset_right = 462.0
 offset_bottom = 700.0
 text = "Move A / D    Jump Space / W    Attack J    Crouch S
 Dodge Shift    Block L    Parry: block just before a hit    Transform F: Arash"
+
+[node name="DimOverlay" type="ColorRect" parent="HUD"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0, 0, 0, 0)
+
+[node name="BossLabel" type="Label" parent="HUD"]
+offset_left = 340.0
+offset_top = 110.0
+offset_right = 940.0
+offset_bottom = 150.0
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
 
 
 [node name="FloorZ0" type="StaticBody2D" parent="."]
@@ -2409,6 +2441,117 @@ texture = ExtResource("28_torch")
 [node name="TorchFlameC3" type="Node2D" parent="."]
 position = Vector2(44000, -44)
 script = ExtResource("37_torchflame")
+
+[node name="FloorArena1" type="StaticBody2D" parent="."]
+position = Vector2(46000, 162)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorArena1"]
+shape = SubResource("RectangleShape2D_floorArena_1")
+
+[node name="Visual" type="Sprite2D" parent="FloorArena1"]
+region_enabled = true
+region_rect = Rect2(0, 0, 2000, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="FloorArena2" type="StaticBody2D" parent="."]
+position = Vector2(48100, 162)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorArena2"]
+shape = SubResource("RectangleShape2D_floorArena_2")
+
+[node name="Visual" type="Sprite2D" parent="FloorArena2"]
+region_enabled = true
+region_rect = Rect2(0, 0, 2200, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="FloorArena3" type="StaticBody2D" parent="."]
+position = Vector2(50200, 162)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorArena3"]
+shape = SubResource("RectangleShape2D_floorArena_3")
+
+[node name="Visual" type="Sprite2D" parent="FloorArena3"]
+region_enabled = true
+region_rect = Rect2(0, 0, 2000, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="ArenaPlat1" type="StaticBody2D" parent="."]
+position = Vector2(46500, 66)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaPlat1"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="Sprite2D" parent="ArenaPlat1"]
+texture_filter = 0
+texture = ExtResource("30_platform")
+
+[node name="ArenaPlat2" type="StaticBody2D" parent="."]
+position = Vector2(49500, 66)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaPlat2"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="Sprite2D" parent="ArenaPlat2"]
+texture_filter = 0
+texture = ExtResource("30_platform")
+
+[node name="PortcullisArena" parent="." instance=ExtResource("53_portcullis")]
+position = Vector2(45400, 130)
+start_open = true
+
+[node name="ArenaGateWall" type="StaticBody2D" parent="."]
+position = Vector2(45400, -66)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaGateWall"]
+shape = SubResource("RectangleShape2D_arenaTall")
+
+[node name="Visual" type="Sprite2D" parent="ArenaGateWall"]
+scale = Vector2(0.56, 1.05)
+texture_filter = 0
+texture = ExtResource("27_column")
+
+[node name="ArenaEndWall" type="StaticBody2D" parent="."]
+position = Vector2(51150, 30)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaEndWall"]
+shape = SubResource("RectangleShape2D_arenaTall")
+
+[node name="Visual" type="Sprite2D" parent="ArenaEndWall"]
+scale = Vector2(0.56, 1.05)
+texture_filter = 0
+texture = ExtResource("27_column")
+
+[node name="BossArena" type="Node2D" parent="."]
+script = ExtResource("63_arena")
+portcullis_path = NodePath("../PortcullisArena")
+gatekeeper_path = NodePath("Gatekeeper")
+trigger_path = NodePath("BossTrigger")
+gate_trigger_path = NodePath("GateTrigger")
+gate_path = NodePath("../Gate")
+boss_label_path = NodePath("../HUD/BossLabel")
+dim_overlay_path = NodePath("../HUD/DimOverlay")
+
+[node name="BossTrigger" type="Area2D" parent="BossArena"]
+position = Vector2(45600, 80)
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossArena/BossTrigger"]
+shape = SubResource("RectangleShape2D_arenaTall")
+
+[node name="GateTrigger" type="Area2D" parent="BossArena"]
+position = Vector2(50500, 80)
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossArena/GateTrigger"]
+shape = SubResource("RectangleShape2D_gateTrigger")
+
+[node name="Gatekeeper" parent="BossArena" instance=ExtResource("62_gatekeeper")]
+position = Vector2(49000, 130)
 
 [connection signal="hit" from="SwitchPuzzle" to="BridgePuzzle" method="show"]
 [connection signal="hit" from="SwitchPuzzle" to="BridgePuzzle/CollisionShape2D" method="set_deferred" binds=["disabled", false]]

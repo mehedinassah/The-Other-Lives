@@ -16,9 +16,15 @@ class_name Portcullis
 
 @export var open_time: float = 3.0
 @export var raise_height: float = 88.0
+# Step 12 - arena use (additive; the timed Switch behaviour is
+# unchanged). The boss arena's portcullis starts OPEN (raised), drops
+# shut when the fight starts, and stays open permanently after victory.
+# start_open: begin raised, collision off, never auto-closing.
+@export var start_open: bool = false
 
 var is_open: bool = false
 var state: String = "closed"
+var stay_open: bool = false
 
 var _open_timer: float = 0.0
 var _raise_amount: float = 0.0
@@ -33,6 +39,13 @@ func _ready() -> void:
 		var tex: Texture2D = load("res://assets/sprites/hazards/portcullis.png")
 		if tex != null:
 			sprite.texture = tex
+	if start_open:
+		# Begin raised and out of the way; the arena drops it shut.
+		state = "open"
+		is_open = true
+		stay_open = true
+		_raise_amount = 1.0
+		collision_shape.set_deferred("disabled", true)
 
 func _sfx() -> Node:
 	return get_tree().get_first_node_in_group("sfx")
@@ -49,6 +62,20 @@ func open() -> void:
 		if sfx != null and sfx.has_method("play_rumble"):
 			sfx.play_rumble()
 
+func open_permanently() -> void:
+	# Victory (or a fight reset): raise the gate and keep it raised.
+	# Unlike open(), this never auto-closes.
+	stay_open = true
+	open()
+
+func close() -> void:
+	# Drop the gate shut (arena lock). Goes through _try_close on the
+	# next frame, so a player standing under it still delays the drop.
+	stay_open = false
+	if state == "open" or state == "opening":
+		state = "open"
+		_open_timer = 0.01
+
 func _physics_process(delta: float) -> void:
 	match state:
 		"opening":
@@ -56,9 +83,10 @@ func _physics_process(delta: float) -> void:
 			if _raise_amount >= 1.0:
 				state = "open"
 		"open":
-			_open_timer -= delta
-			if _open_timer <= 0.0:
-				_try_close()
+			if not stay_open:
+				_open_timer -= delta
+				if _open_timer <= 0.0:
+					_try_close()
 		"closing":
 			_raise_amount = move_toward(_raise_amount, 0.0, delta * 4.0)
 			if _raise_amount <= 0.0:
