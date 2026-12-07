@@ -1,0 +1,241 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
+[ext_resource type="Script" path="res://scripts/levels/camera.gd" id="3_camera"]
+[ext_resource type="Texture2D" path="res://assets/sprites/moon.png" id="4_moon"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_sky_wide.png" id="5_sky"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_night-town-background-clouds.png" id="6_clouds"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_night-town-background-mountains.png" id="7_mountains"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_night-town-background-town.png" id="8_town"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_night-town-background-far-buildings.png" id="9_far"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_window.png" id="10_window"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_altar.png" id="11_altar"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_statue.png" id="12_statue"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_column_bg.png" id="13_column"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_torch.png" id="14_torch"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/church_ground_strip.png" id="15_ground"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/church_platform_strip.png" id="16_platform"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torch.png" id="17_torchsprite"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_base.png" id="18_hpillar_base"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_mid.png" id="19_hpillar_mid"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_top.png" id="20_hpillar_top"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_banner_red.png" id="21_hbanner"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_statue_knight.png" id="22_hstatue"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_gargoyle.png" id="23_hgargoyle"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/lighting/haunted_torch_wall_a.png" id="24_htorch"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(2560, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(200, 48)
+
+[node name="TestEnvironment" type="Node2D"]
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+
+[node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0, 0)
+
+[node name="Sky" type="Sprite2D" parent="ParallaxBackground/SkyLayer"]
+position = Vector2(640, 360)
+texture_filter = 0
+texture = ExtResource("5_sky")
+
+[node name="CloudsLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.15, 0)
+motion_mirroring = Vector2(864, 0)
+
+[node name="Clouds" type="Sprite2D" parent="ParallaxBackground/CloudsLayer"]
+position = Vector2(640, 200)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("6_clouds")
+
+[node name="MountainsLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.3, 0)
+motion_mirroring = Vector2(192, 0)
+
+[node name="Mountains" type="Sprite2D" parent="ParallaxBackground/MountainsLayer"]
+position = Vector2(640, 432)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("7_mountains")
+
+[node name="TownLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.5, 0)
+motion_mirroring = Vector2(1536, 0)
+
+[node name="Town" type="Sprite2D" parent="ParallaxBackground/TownLayer"]
+position = Vector2(640, 507)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("8_town")
+
+[node name="FarBuildingsLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.6, 0)
+motion_mirroring = Vector2(960, 0)
+
+[node name="FarBuildings" type="Sprite2D" parent="ParallaxBackground/FarBuildingsLayer"]
+position = Vector2(640, 536)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("9_far")
+
+[node name="ChurchWindow" type="Sprite2D" parent="."]
+position = Vector2(250, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("10_window")
+
+[node name="ChurchAltar" type="Sprite2D" parent="."]
+position = Vector2(800, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("11_altar")
+
+[node name="ChurchStatue" type="Sprite2D" parent="."]
+position = Vector2(1300, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("12_statue")
+
+[node name="ChurchColumn" type="Sprite2D" parent="."]
+position = Vector2(1750, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("13_column")
+
+[node name="ChurchTorch1" type="Sprite2D" parent="."]
+position = Vector2(450, 512)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+texture = ExtResource("14_torch")
+
+[node name="ChurchTorch2" type="Sprite2D" parent="."]
+position = Vector2(2050, 512)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+texture = ExtResource("14_torch")
+
+[node name="TorchA" type="Sprite2D" parent="."]
+position = Vector2(150, 624)
+texture_filter = 0
+texture = ExtResource("17_torchsprite")
+
+[node name="TorchB" type="Sprite2D" parent="."]
+position = Vector2(2400, 624)
+texture_filter = 0
+texture = ExtResource("17_torchsprite")
+
+[node name="HauntedPillarBase" type="Sprite2D" parent="."]
+position = Vector2(1150, 624)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("18_hpillar_base")
+
+[node name="HauntedPillarMid1" type="Sprite2D" parent="."]
+position = Vector2(1150, 560)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("19_hpillar_mid")
+
+[node name="HauntedPillarMid2" type="Sprite2D" parent="."]
+position = Vector2(1150, 496)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("19_hpillar_mid")
+
+[node name="HauntedPillarTop" type="Sprite2D" parent="."]
+position = Vector2(1150, 432)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("20_hpillar_top")
+
+[node name="HauntedBanner" type="Sprite2D" parent="."]
+position = Vector2(1450, 560)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("21_hbanner")
+
+[node name="HauntedStatue" type="Sprite2D" parent="."]
+position = Vector2(1600, 624)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("22_hstatue")
+
+[node name="HauntedGargoyle" type="Sprite2D" parent="."]
+position = Vector2(1900, 624)
+scale = Vector2(4, 4)
+texture_filter = 0
+texture = ExtResource("23_hgargoyle")
+
+[node name="HauntedTorch1" type="Sprite2D" parent="."]
+position = Vector2(1000, 608)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("24_htorch")
+
+[node name="HauntedTorch2" type="Sprite2D" parent="."]
+position = Vector2(2200, 608)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("24_htorch")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(400, 608)
+
+[node name="Enemy" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(900, 608)
+patrol_left = 700.0
+patrol_right = 1100.0
+
+[node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
+position = Vector2(640, 360)
+script = ExtResource("3_camera")
+level_width = 2560.0
+
+[node name="Moon" type="Sprite2D" parent="Camera2D"]
+position = Vector2(380, -230)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("4_moon")
+modulate = Color(0.9, 0.9, 1, 0.9)
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(1280, 688)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="Visual" type="Sprite2D" parent="Ground"]
+texture_filter = 0
+texture = ExtResource("15_ground")
+
+[node name="VisualLeft" type="Sprite2D" parent="Ground"]
+position = Vector2(-1280, 0)
+texture_filter = 0
+texture = ExtResource("15_ground")
+
+[node name="VisualRight" type="Sprite2D" parent="Ground"]
+position = Vector2(1280, 0)
+texture_filter = 0
+texture = ExtResource("15_ground")
+
+[node name="Platform" type="StaticBody2D" parent="."]
+position = Vector2(640, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="Sprite2D" parent="Platform"]
+texture_filter = 0
+texture = ExtResource("16_platform")
+
+[node name="TestLabel" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 600.0
+offset_bottom = 48.0
+text = "TEST SCENE - Church + Night Town (recolored) - NOT the real level"
