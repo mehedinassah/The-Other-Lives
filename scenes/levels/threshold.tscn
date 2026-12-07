@@ -1,4 +1,4 @@
-[gd_scene load_steps=112 format=3]
+[gd_scene load_steps=113 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -56,6 +56,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/sword.png" id="61_sword"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/gatekeeper.tscn" id="62_gatekeeper"]
 [ext_resource type="Script" path="res://scripts/levels/boss_arena.gd" id="63_arena"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/health_upgrade.tscn" id="64_healthup"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -1400,6 +1401,9 @@ script = ExtResource("37_torchflame")
 flame_scale = 1.0
 glow_scale = 1.0
 glow_base_alpha = 0.5
+
+[node name="HealthUpgrade" parent="." instance=ExtResource("64_healthup")]
+position = Vector2(22700, 400)
 
 [node name="SecretCandleFlame3" type="Node2D" parent="."]
 position = Vector2(22812, 405)
