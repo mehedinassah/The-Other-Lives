@@ -1,0 +1,82 @@
+extends StaticBody2D
+class_name Portcullis
+
+# Timed portcullis (Chapter 1, small hazard).
+#
+# A barred iron gate. When closed it is a real barrier (solid
+# collision on layer 1, so the player cannot pass). When the linked
+# switch is hit, the gate raises for open_time (3s) - collision off,
+# the player can walk through - then it lowers again. Hitting the
+# switch while it is open resets the timer. If the player is still
+# standing under the gate when it would close, closing waits until
+# they are clear, so the gate never traps them inside the wall.
+#
+# open() is called by the switch (or anything else that should open
+# the gate). All helper calls are guarded.
+
+@export var open_time: float = 3.0
+@export var raise_height: float = 88.0
+
+var is_open: bool = false
+var state: String = "closed"
+
+var _open_timer: float = 0.0
+var _raise_amount: float = 0.0
+
+@onready var sprite: Sprite2D = $Visual
+@onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var clear_area: Area2D = $ClearArea
+
+func _ready() -> void:
+	# Fallback texture if the scene was built without one.
+	if sprite != null and sprite.texture == null:
+		var tex: Texture2D = load("res://assets/sprites/hazards/portcullis.png")
+		if tex != null:
+			sprite.texture = tex
+
+func _sfx() -> Node:
+	return get_tree().get_first_node_in_group("sfx")
+
+func open() -> void:
+	# Re-hittable: opening an already-open gate just resets the timer.
+	_open_timer = open_time
+	if state == "closed" or state == "closing":
+		state = "opening"
+		is_open = true
+		# Collision changes always go through set_deferred.
+		collision_shape.set_deferred("disabled", true)
+		var sfx: Node = _sfx()
+		if sfx != null and sfx.has_method("play_rumble"):
+			sfx.play_rumble()
+
+func _physics_process(delta: float) -> void:
+	match state:
+		"opening":
+			_raise_amount = move_toward(_raise_amount, 1.0, delta * 4.0)
+			if _raise_amount >= 1.0:
+				state = "open"
+		"open":
+			_open_timer -= delta
+			if _open_timer <= 0.0:
+				_try_close()
+		"closing":
+			_raise_amount = move_toward(_raise_amount, 0.0, delta * 4.0)
+			if _raise_amount <= 0.0:
+				state = "closed"
+				is_open = false
+				collision_shape.set_deferred("disabled", false)
+	if sprite != null:
+		sprite.position.y = -48.0 - raise_height * _raise_amount
+
+func _try_close() -> void:
+	# Never lower the gate onto the player: if they are still under
+	# it, wait half a second and check again.
+	if clear_area != null:
+		for body in clear_area.get_overlapping_bodies():
+			if body.is_in_group("player"):
+				_open_timer = 0.5
+				return
+	state = "closing"
+	var sfx: Node = _sfx()
+	if sfx != null and sfx.has_method("play_thud"):
+		sfx.play_thud()

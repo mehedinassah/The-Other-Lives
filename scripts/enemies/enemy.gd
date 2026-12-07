@@ -26,6 +26,29 @@ class_name Enemy
 @export var patrol_left: float = 650.0
 @export var patrol_right: float = 1150.0
 
+# Variant tuning (Stage: swordsman variants). Defaults reproduce the basic
+# swordsman exactly; a variant instance only changes these exports.
+#   guard_chance - how often he guards instead of attacking when the
+#     player is swinging (base 0.5).
+#   thrust_chance - how often he thrusts instead of approaching when the
+#     player is just out of sword range but within 140px (base 0.5).
+#   attack_*_weight - in-range attack mix. Base: slash 0.65 / overhead
+#     0.35 / thrust 0.0 (he never thrusts in range).
+#   windup_multiplier - scales every attack windup (base 1.0).
+#   overhead_windup_multiplier - extra scale on the overhead windup only
+#     (base 1.0; the Shieldbearer telegraphs his overhead longer).
+@export var guard_chance: float = 0.5
+@export var thrust_chance: float = 0.5
+@export var attack_slash_weight: float = 0.65
+@export var attack_overhead_weight: float = 0.35
+@export var attack_thrust_weight: float = 0.0
+@export var windup_multiplier: float = 1.0
+@export var overhead_windup_multiplier: float = 1.0
+# Base tint of the sprite; white = the plain swordsman. Variants tint
+# their sprite so the player can tell them apart at a glance. The state
+# machine resets modulate to this tint (never to plain white).
+@export var visual_tint: Color = Color(1, 1, 1, 1)
+
 enum State { IDLE, DETECT, APPROACH, OBSERVE, PREPARE, ATTACK, RECOVER, GUARD, RETREAT, STAGGER, STUNNED, DEFEATED }
 enum AttackKind { SLASH, OVERHEAD, THRUST }
 
@@ -103,6 +126,7 @@ func _update_collision() -> void:
 func _ready() -> void:
 	health = max_health
 	_spawn_position = global_position
+	visual.modulate = visual_tint
 	attack_area.monitoring = false
 	attack_visual.visible = false
 	attack_area.body_entered.connect(_on_attack_body_entered)
@@ -134,7 +158,7 @@ func _physics_process(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and state != State.PREPARE:
-			visual.modulate = Color(1, 1, 1, 1)
+			visual.modulate = visual_tint
 	if _state_timer > 0.0:
 		_state_timer -= delta
 
@@ -219,7 +243,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			visual.modulate = Color(0.6, 0.8, 1, 1)
 			if _state_timer <= 0.0:
-				visual.modulate = Color(1, 1, 1, 1)
+				visual.modulate = visual_tint
 				_set_state(State.OBSERVE, 0.35)
 		State.RETREAT:
 			# Create distance when under pressure.
@@ -241,7 +265,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			visual.modulate = Color(1, 1, 0.6, 1)
 			if _state_timer <= 0.0:
-				visual.modulate = Color(1, 1, 1, 1)
+				visual.modulate = visual_tint
 				_set_state(State.OBSERVE, 0.4)
 
 	_update_animation(delta)
@@ -252,7 +276,7 @@ func _decide_next(distance: float, vertical: float) -> void:
 		_set_state(State.IDLE, 0.0)
 		return
 	# If the player is swinging, sometimes guard instead of attacking.
-	if _player.has_method("is_attacking") and _player.is_attacking() and randf() < 0.5:
+	if _player.has_method("is_attacking") and _player.is_attacking() and randf() < guard_chance:
 		_set_state(State.GUARD, 0.5)
 		return
 	# Low health: sometimes retreat instead of pressing the attack.
@@ -261,22 +285,33 @@ func _decide_next(distance: float, vertical: float) -> void:
 		return
 	# Too far: close the distance. Far enough for a thrust: use it.
 	if distance > sword_range + 15.0:
-		if distance < 140.0 and vertical < 80.0 and randf() < 0.5:
+		if distance < 140.0 and vertical < 80.0 and randf() < thrust_chance:
 			_prepare_attack(AttackKind.THRUST)
 		else:
 			_set_state(State.APPROACH, 0.0)
 		return
-	# In range: slash most of the time, overhead sometimes.
-	if randf() < 0.35:
-		_prepare_attack(AttackKind.OVERHEAD)
-	else:
-		_prepare_attack(AttackKind.SLASH)
+	# In range: pick an attack from the variant's weights.
+	_prepare_attack(_pick_in_range_attack())
+
+func _pick_in_range_attack() -> int:
+	var total: float = attack_slash_weight + attack_overhead_weight + attack_thrust_weight
+	if total <= 0.0:
+		return AttackKind.SLASH
+	var roll: float = randf() * total
+	if roll < attack_slash_weight:
+		return AttackKind.SLASH
+	if roll < attack_slash_weight + attack_overhead_weight:
+		return AttackKind.OVERHEAD
+	return AttackKind.THRUST
 
 func _prepare_attack(kind: int) -> void:
 	_attack_kind = kind
 	_attack_data = ATTACKS[kind]
 	_stun_after_strike = false
-	_set_state(State.PREPARE, float(_attack_data["windup"]))
+	var windup: float = float(_attack_data["windup"]) * windup_multiplier
+	if kind == AttackKind.OVERHEAD:
+		windup *= overhead_windup_multiplier
+	_set_state(State.PREPARE, windup)
 
 func _start_strike() -> void:
 	_hit_bodies.clear()
@@ -296,7 +331,7 @@ func _start_strike() -> void:
 func _end_strike() -> void:
 	attack_area.monitoring = false
 	attack_visual.visible = false
-	visual.modulate = Color(1, 1, 1, 1)
+	visual.modulate = visual_tint
 	if _stun_after_strike:
 		_stun_after_strike = false
 		_set_state(State.STUNNED, 1.2)
@@ -387,7 +422,7 @@ func _respawn() -> void:
 	visual.visible = true
 	visual.texture = IDLE_TEX
 	visual.position = Vector2(0, -24)
-	visual.modulate = Color(1, 1, 1, 1)
+	visual.modulate = visual_tint
 	_dodge_passable = false
 	_set_state(State.IDLE, 0.0)
 	_update_collision()

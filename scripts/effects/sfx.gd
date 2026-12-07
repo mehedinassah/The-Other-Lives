@@ -27,8 +27,22 @@ func _ready() -> void:
 	_players["hurt"] = _make_player(_make_tone(200.0, 80.0, 0.2, 0))
 	_players["jump"] = _make_player(_make_tone(400.0, 900.0, 0.12, 0))
 	_players["checkpoint"] = _make_player(_make_tone(1200.0, 1800.0, 0.4, 0))
+	# Chapter 1 systems (added 2026-12-07).
+	_players["fuse"] = _make_player(_make_tone(2000.0, 2000.0, 0.05, 2))
+	_players["explosion"] = _make_player(_make_tone(100.0, 40.0, 0.5, 1))
+	_players["bow_draw"] = _make_player(_make_tone(300.0, 600.0, 0.3, 0))
+	_players["bow_twang"] = _make_player(_make_tone(900.0, 300.0, 0.15, 0))
+	_players["screech"] = _make_player(_make_tone(1800.0, 900.0, 0.3, 2))
+	_players["chime"] = _make_player(_make_tone(1200.0, 1800.0, 0.4, 0))
+	_players["creak"] = _make_player(_make_tone(150.0, 80.0, 0.4, 0))
+	_players["rumble"] = _make_player(_make_tone(80.0, 50.0, 0.5, 1))
+	_players["click"] = _make_player(_make_tone(1500.0, 1500.0, 0.03, 2))
+	_players["crack"] = _make_player(_make_tone(800.0, 200.0, 0.1, 1))
+	_players["thud"] = _make_player(_make_tone(120.0, 60.0, 0.2, 1))
 	# The swing is a quiet whoosh. The hit sounds are the loud ones.
 	_players["swing"].volume_db = -12.0
+	_players["fuse"].volume_db = -6.0
+	_players["click"].volume_db = -6.0
 
 func _make_player(stream: AudioStreamWAV) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -65,6 +79,39 @@ func play_jump() -> void:
 
 func play_checkpoint() -> void:
 	_play("checkpoint")
+
+func play_fuse() -> void:
+	_play("fuse")
+
+func play_explosion() -> void:
+	_play("explosion")
+
+func play_bow_draw() -> void:
+	_play("bow_draw")
+
+func play_bow_twang() -> void:
+	_play("bow_twang")
+
+func play_screech() -> void:
+	_play("screech")
+
+func play_chime() -> void:
+	_play("chime")
+
+func play_creak() -> void:
+	_play("creak")
+
+func play_rumble() -> void:
+	_play("rumble")
+
+func play_click() -> void:
+	_play("click")
+
+func play_crack() -> void:
+	_play("crack")
+
+func play_thud() -> void:
+	_play("thud")
 
 # wave: 0 = sine sweep, 1 = sine + noise (thud), 2 = square (clang)
 func _make_tone(freq_start: float, freq_end: float, duration: float, wave: int) -> AudioStreamWAV:

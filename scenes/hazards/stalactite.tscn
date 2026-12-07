@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/stalactite.gd" id="1_stal"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/stalactite.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(64, 156)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hit"]
+size = Vector2(28, 44)
+
+[node name="Stalactite" type="Node2D" groups=["stalactite"]]
+script = ExtResource("1_stal")
+
+[node name="TriggerArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea"]
+position = Vector2(0, 78)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="Falling" type="Node2D" parent="."]
+
+[node name="Visual" type="Sprite2D" parent="Falling"]
+position = Vector2(0, 24)
+texture_filter = 0
+texture = ExtResource("2_tex")
+
+[node name="HitArea" type="Area2D" parent="Falling"]
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Falling/HitArea"]
+position = Vector2(0, 24)
+shape = SubResource("RectangleShape2D_hit")

@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/spike_trap.gd" id="1_trap"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/spike_plate.png" id="2_plate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/spikes.png" id="3_spikes"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(32, 16)
+
+[node name="SpikeTrap" type="Area2D" groups=["spike_trap"]]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_trap")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="PlateVisual" type="Sprite2D" parent="."]
+position = Vector2(0, -8)
+texture_filter = 0
+texture = ExtResource("2_plate")
+
+[node name="SpikesVisual" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -16)
+texture_filter = 0
+texture = ExtResource("3_spikes")

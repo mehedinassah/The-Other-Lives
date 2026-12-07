@@ -225,8 +225,8 @@ func _play_chime() -> void:
 	# Bright ring for a correct hit. A dedicated chime is wanted later;
 	# play_parry is the closest existing sound (see report).
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_parry"):
-		sfx.play_parry()
+	if sfx != null and sfx.has_method("play_chime"):
+		sfx.play_chime()
 
 func _play_dull() -> void:
 	var sfx: Node = _sfx()
@@ -235,8 +235,8 @@ func _play_dull() -> void:
 
 func _play_door_sound() -> void:
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_checkpoint"):
-		sfx.play_checkpoint()
+	if sfx != null and sfx.has_method("play_rumble"):
+		sfx.play_rumble()
 
 func _fx_burst(pos: Vector2, color: Color) -> void:
 	var fx: Node = _fx()

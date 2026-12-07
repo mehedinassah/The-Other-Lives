@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="1_shield"]
+
+[node name="Shieldbearer" instance=ExtResource("1_shield")]
+max_health = 6
+patrol_speed = 35.0
+chase_speed = 90.0
+guard_chance = 0.9
+thrust_chance = 0.25
+attack_slash_weight = 0.5
+attack_overhead_weight = 0.5
+attack_thrust_weight = 0.0
+windup_multiplier = 1.0
+overhead_windup_multiplier = 1.4
+visual_tint = Color(0.65, 0.75, 1, 1)

@@ -92,8 +92,8 @@ func _explode() -> void:
 	if camera != null and camera.has_method("shake"):
 		camera.shake(18.0, 0.5)
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_heavy"):
-		sfx.play_heavy()
+	if sfx != null and sfx.has_method("play_explosion"):
+		sfx.play_explosion()
 	# Damage enemies in the blast. Heavy flag gives the big knockback.
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy == null or not is_instance_valid(enemy):

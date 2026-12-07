@@ -264,8 +264,8 @@ func _fire() -> void:
 	arrow.velocity_y = velocity_y
 	arrow.range = arrow_range
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_swing"):
-		sfx.play_swing()
+	if sfx != null and sfx.has_method("play_bow_twang"):
+		sfx.play_bow_twang()
 	_set_state(State.RECOVER, fire_cooldown)
 
 func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false) -> void:

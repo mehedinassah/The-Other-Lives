@@ -255,20 +255,20 @@ func _sfx() -> Node:
 
 func _play_creak() -> void:
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_block"):
-		sfx.play_block()
+	if sfx != null and sfx.has_method("play_creak"):
+		sfx.play_creak()
 
 
 func _play_crack() -> void:
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_hit"):
-		sfx.play_hit()
+	if sfx != null and sfx.has_method("play_crack"):
+		sfx.play_crack()
 
 
 func _play_fall_thud() -> void:
 	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_heavy"):
-		sfx.play_heavy()
+	if sfx != null and sfx.has_method("play_thud"):
+		sfx.play_thud()
 
 
 func _spawn_fall_fx(pos: Vector2) -> void:

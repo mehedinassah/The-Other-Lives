@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="1_duel"]
+
+[node name="Duelist" instance=ExtResource("1_duel")]
+max_health = 3
+patrol_speed = 60.0
+chase_speed = 140.0
+guard_chance = 0.2
+thrust_chance = 0.9
+attack_slash_weight = 0.2
+attack_overhead_weight = 0.1
+attack_thrust_weight = 0.7
+windup_multiplier = 0.6
+overhead_windup_multiplier = 1.0
+visual_tint = Color(1, 0.55, 0.5, 1)

@@ -203,8 +203,8 @@ func _physics_process(delta: float) -> void:
 			if not _screeched:
 				_screeched = true
 				var sfx: Node = _sfx()
-				if sfx != null and sfx.has_method("play_swing"):
-					sfx.play_swing()
+				if sfx != null and sfx.has_method("play_screech"):
+					sfx.play_screech()
 			if _state_timer <= 0.0:
 				visual.modulate = Color(1, 1, 1, 1)
 				_drop_egg()

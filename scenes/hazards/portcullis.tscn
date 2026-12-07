@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/portcullis.gd" id="1_gate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/portcullis.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
+size = Vector2(64, 96)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_clear"]
+size = Vector2(64, 96)
+
+[node name="Portcullis" type="StaticBody2D" groups=["portcullis"]]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -48)
+shape = SubResource("RectangleShape2D_gate")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -48)
+texture_filter = 0
+texture = ExtResource("2_tex")
+
+[node name="ClearArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ClearArea"]
+position = Vector2(0, -48)
+shape = SubResource("RectangleShape2D_clear")
