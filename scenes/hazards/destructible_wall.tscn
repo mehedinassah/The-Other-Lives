@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/destructible_wall.gd" id="1_wall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall.png" id="2_wall"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(64, 64)
+
+[node name="DestructibleWall" type="StaticBody2D" groups=["destructible_wall"]]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_wall")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -32)
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -32)
+texture_filter = 0
+texture = ExtResource("2_wall")

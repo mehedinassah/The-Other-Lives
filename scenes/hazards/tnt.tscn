@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/tnt.gd" id="1_tnt"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/tnt_barrel.png" id="2_barrel"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tnt"]
+size = Vector2(28, 44)
+
+[node name="TNT" type="StaticBody2D" groups=["tnt"]]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_tnt")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_tnt")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture_filter = 0
+texture = ExtResource("2_barrel")

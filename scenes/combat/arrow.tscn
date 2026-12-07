@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/projectile.gd" id="1_arrow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/arrow.png" id="2_arrow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_arrow"]
+size = Vector2(24, 8)
+
+[node name="Arrow" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_arrow")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_arrow")
+
+[node name="Visual" type="Sprite2D" parent="."]
+texture_filter = 0
+texture = ExtResource("2_arrow")
