@@ -948,12 +948,12 @@ func take_damage(amount: int, from_direction: float) -> void:
 	# the prompt's take_hit, which owns block / parry / i-frames / hurt.
 	take_hit(amount, from_direction)
 
-func take_hit(damage: int, from_direction: float) -> void:
+func take_hit(damage: int, from_direction: float) -> String:
 	if is_dead:
-		return
+		return "dodged"
 	# I-frames: dash (first 0.12s) and the post-respawn grace period.
 	if _invuln_timer > 0.0:
-		return
+		return "dodged"
 	# Perfect parry: block pressed within 0.18s of the hit, facing the
 	# attacker. No damage, PARRY! shows, attacker stunned for 1.5s.
 	if is_blocking and _parry_timer > 0.0 and facing == -from_direction:
@@ -970,7 +970,7 @@ func take_hit(damage: int, from_direction: float) -> void:
 			sfx.play_parry()
 		_camera_shake(2.0, 0.12)
 		_stun_nearest_enemy(1.5)
-		return
+		return "parried"
 	# Normal block: damage reduced 80%, small pushback, shield flash.
 	# Fractional damage accumulates (5 blocked dmg-1 hits = 1 HP lost).
 	if is_blocking and facing == -from_direction:
@@ -992,7 +992,7 @@ func take_hit(damage: int, from_direction: float) -> void:
 			_flash_timer = 0.15
 			if health <= 0:
 				_die()
-		return
+		return "blocked"
 	health -= damage
 	_update_hp_label()
 	sprite.modulate = Color(1, 0.4, 0.4, 1)
@@ -1008,6 +1008,7 @@ func take_hit(damage: int, from_direction: float) -> void:
 	_camera_shake(6.0, 0.2)
 	if health <= 0:
 		_die()
+	return "hit"
 
 func _stun_nearest_enemy(duration: float) -> void:
 	var best: Node2D = null
