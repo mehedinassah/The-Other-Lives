@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/boulder.gd" id="1_boulder"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/boulder.png" id="2_boulder"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_boulder"]
+radius = 20.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_damage"]
+radius = 24.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(100, 140)
+
+[node name="Boulder" type="CharacterBody2D" groups=["boulder"]]
+collision_layer = 3
+collision_mask = 1
+script = ExtResource("1_boulder")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_boulder")
+
+[node name="Visual" type="Sprite2D" parent="."]
+texture_filter = 0
+texture = ExtResource("2_boulder")
+
+[node name="CradleLeft" type="Polygon2D" parent="."]
+position = Vector2(-20, 10)
+color = Color(0.35, 0.34, 0.39, 1)
+polygon = PackedVector2Array(-12, 8, 12, 8, 0, -10)
+
+[node name="CradleRight" type="Polygon2D" parent="."]
+position = Vector2(20, 10)
+color = Color(0.35, 0.34, 0.39, 1)
+polygon = PackedVector2Array(-12, 8, 12, 8, 0, -10)
+
+[node name="DamageArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea"]
+shape = SubResource("CircleShape2D_damage")
+
+[node name="TriggerArea" type="Area2D" parent="."]
+position = Vector2(-120, -40)
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea"]
+shape = SubResource("RectangleShape2D_trigger")

@@ -1,0 +1,163 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/puzzles/rune_puzzle.gd" id="1_puzzle"]
+[ext_resource type="Script" path="res://scripts/puzzles/rune.gd" id="2_rune"]
+[ext_resource type="Texture2D" path="res://assets/sprites/puzzles/rune_1.png" id="3_r1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/puzzles/rune_2.png" id="4_r2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/puzzles/rune_3.png" id="5_r3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/puzzles/rune_4.png" id="6_r4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/puzzles/rune_door.png" id="7_door"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rune"]
+size = Vector2(28, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+size = Vector2(64, 128)
+
+[node name="RunePuzzle" type="Node2D"]
+script = ExtResource("1_puzzle")
+correct_order = Array[int]([2, 0, 3, 1])
+torch_count = 3
+
+[node name="Door" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Door"]
+position = Vector2(0, -64)
+shape = SubResource("RectangleShape2D_door")
+
+[node name="Visual" type="Sprite2D" parent="Door"]
+position = Vector2(0, -64)
+texture_filter = 0
+texture = ExtResource("7_door")
+
+[node name="Mural" type="Node2D" parent="."]
+position = Vector2(0, -176)
+
+[node name="Frame" type="ColorRect" parent="Mural"]
+offset_left = -76.0
+offset_top = -16.0
+offset_right = 76.0
+offset_bottom = 16.0
+color = Color(0.14, 0.15, 0.22, 1)
+
+[node name="Slot0" type="Sprite2D" parent="Mural"]
+position = Vector2(-54, 0)
+texture_filter = 0
+texture = ExtResource("3_r1")
+
+[node name="Worn" type="Label" parent="Mural/Slot0"]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 28
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Slot1" type="Sprite2D" parent="Mural"]
+position = Vector2(-18, 0)
+texture_filter = 0
+texture = ExtResource("4_r2")
+
+[node name="Worn" type="Label" parent="Mural/Slot1"]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 28
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Slot2" type="Sprite2D" parent="Mural"]
+position = Vector2(18, 0)
+texture_filter = 0
+texture = ExtResource("5_r3")
+
+[node name="Worn" type="Label" parent="Mural/Slot2"]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 28
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Slot3" type="Sprite2D" parent="Mural"]
+position = Vector2(54, 0)
+texture_filter = 0
+texture = ExtResource("6_r4")
+
+[node name="Worn" type="Label" parent="Mural/Slot3"]
+offset_left = -16.0
+offset_top = -16.0
+offset_right = 16.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 28
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Rune0" type="StaticBody2D" parent="."]
+position = Vector2(-180, -24)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_rune")
+rune_index = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rune0"]
+shape = SubResource("RectangleShape2D_rune")
+
+[node name="Visual" type="Sprite2D" parent="Rune0"]
+texture_filter = 0
+texture = ExtResource("3_r1")
+
+[node name="Rune1" type="StaticBody2D" parent="."]
+position = Vector2(-100, -24)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_rune")
+rune_index = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rune1"]
+shape = SubResource("RectangleShape2D_rune")
+
+[node name="Visual" type="Sprite2D" parent="Rune1"]
+texture_filter = 0
+texture = ExtResource("4_r2")
+
+[node name="Rune2" type="StaticBody2D" parent="."]
+position = Vector2(100, -24)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_rune")
+rune_index = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rune2"]
+shape = SubResource("RectangleShape2D_rune")
+
+[node name="Visual" type="Sprite2D" parent="Rune2"]
+texture_filter = 0
+texture = ExtResource("5_r3")
+
+[node name="Rune3" type="StaticBody2D" parent="."]
+position = Vector2(180, -24)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("2_rune")
+rune_index = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rune3"]
+shape = SubResource("RectangleShape2D_rune")
+
+[node name="Visual" type="Sprite2D" parent="Rune3"]
+texture_filter = 0
+texture = ExtResource("6_r4")
