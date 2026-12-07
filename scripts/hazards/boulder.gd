@@ -50,6 +50,7 @@ var is_stopped: bool = false
 
 var _hit_bodies: Array = []
 var _cradle_parts: Array = []
+var _start_position: Vector2 = Vector2.ZERO
 
 @onready var sprite: Sprite2D = $Visual
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -58,7 +59,9 @@ var _cradle_parts: Array = []
 @onready var trigger_shape: CollisionShape2D = $TriggerArea/CollisionShape2D
 
 func _ready() -> void:
+	add_to_group("resettable")
 	add_to_group("boulder")
+	_start_position = position
 	# Stay glued to the slope while rolling fast.
 	floor_snap_length = 8.0
 	# Fallback texture if the scene was built without one: a missing
@@ -96,8 +99,42 @@ func _camera_shake(strength: float, duration: float) -> void:
 	if camera != null and camera.has_method("shake"):
 		camera.shake(strength, duration)
 
+## Level-reset entry point (called when the player respawns at a
+## checkpoint). Back in the cradle at its start position, trigger
+## re-armed, rolling state cleared. Idempotent: a boulder that was
+## never released is unchanged. Safe mid-roll and after falling into
+## a pit (collision / areas / sprite are restored too).
+func reset_to_initial() -> void:
+	state = State.REST
+	is_released = false
+	is_stopped = false
+	roll_speed = 0.0
+	velocity = Vector2.ZERO
+	_hit_bodies.clear()
+	position = _start_position
+	rotation = 0.0
+	if sprite != null:
+		sprite.visible = true
+		sprite.rotation = 0.0
+	if collision_shape != null:
+		collision_shape.set_deferred("disabled", false)
+	if damage_area != null:
+		damage_area.set_deferred("monitoring", true)
+	if trigger_area != null:
+		trigger_area.set_deferred("monitoring", true)
+	for part in _cradle_parts:
+		if is_instance_valid(part):
+			part.visible = true
+	# Solid again: drop the rolling collision exception with the
+	# player, so the cradled boulder blocks like a rock.
+	for player in get_tree().get_nodes_in_group("player"):
+		if player is PhysicsBody2D:
+			remove_collision_exception_with(player)
+
+
 func release() -> void:
-	# The stone leaves the cradle. One-way: it can never be re-set.
+	# The stone leaves the cradle. One-way until the player respawns:
+	# reset_to_initial() puts it back in the cradle.
 	if state != State.REST:
 		return
 	state = State.ROLLING

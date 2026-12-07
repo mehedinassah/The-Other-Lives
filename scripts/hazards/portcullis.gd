@@ -34,6 +34,7 @@ var _raise_amount: float = 0.0
 @onready var clear_area: Area2D = $ClearArea
 
 func _ready() -> void:
+	add_to_group("resettable")
 	# Fallback texture if the scene was built without one.
 	if sprite != null and sprite.texture == null:
 		var tex: Texture2D = load("res://assets/sprites/hazards/portcullis.png")
@@ -46,6 +47,33 @@ func _ready() -> void:
 		stay_open = true
 		_raise_amount = 1.0
 		collision_shape.set_deferred("disabled", true)
+
+func reset_to_initial() -> void:
+	# Level reset (player respawn): back to the state the instance
+	# started in. A timed gate returns to CLOSED and solid; the boss
+	# arena's gate (start_open) returns to RAISED and open — exactly
+	# the state boss_arena expects after a fight reset (open) and
+	# after victory (open permanently), so resetting it can never
+	# re-lock a won fight or trap the player behind a shut arena gate.
+	# Idempotent and safe mid-raise / mid-lower: the motion state is
+	# replaced outright, never left half-way.
+	_open_timer = 0.0
+	if start_open:
+		state = "open"
+		is_open = true
+		stay_open = true
+		_raise_amount = 1.0
+		if collision_shape != null:
+			collision_shape.set_deferred("disabled", true)
+	else:
+		state = "closed"
+		is_open = false
+		stay_open = false
+		_raise_amount = 0.0
+		if collision_shape != null:
+			collision_shape.set_deferred("disabled", false)
+	if sprite != null:
+		sprite.position.y = -48.0 - raise_height * _raise_amount
 
 func _sfx() -> Node:
 	return get_tree().get_first_node_in_group("sfx")

@@ -673,6 +673,16 @@ func _respawn() -> void:
 			continue
 		if enemy.has_method("reset_to_spawn"):
 			enemy.reset_to_spawn()
+	# Level reset: restore every consumed hazard/puzzle to its initial
+	# state and clear leftover eggs, puddles and projectiles. Runs on
+	# every respawn (death and fall). Gold, the HP upgrade, checkpoints
+	# and the Gate are NOT touched here.
+	for node in get_tree().get_nodes_in_group("resettable"):
+		if is_instance_valid(node) and node.has_method("reset_to_initial"):
+			node.reset_to_initial()
+	for node in get_tree().get_nodes_in_group("hazard_leftover"):
+		if is_instance_valid(node):
+			node.queue_free()
 	_attack_timer = 0.0
 	_end_attack()
 	_invuln_timer = 1.0

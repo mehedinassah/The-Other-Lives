@@ -51,14 +51,41 @@ var _runes: Array = []
 var _door: StaticBody2D = null
 var _door_shape: CollisionShape2D = null
 var _door_visual: Sprite2D = null
+var _door_visual_start_y: float = -64.0
+var _door_tween: Tween = null
 var _mural_slots: Array = []
 var _mural_marks: Array = []
 
 func _ready() -> void:
+	add_to_group("resettable")
 	_validate_exports()
 	_collect_runes()
 	_resolve_door()
 	_build_mural()
+
+func reset_to_initial() -> void:
+	# Level reset (player respawn): the puzzle is unsolved again and
+	# the door is CLOSED and solid — the player must re-solve it.
+	# Idempotent (a never-solved puzzle just re-asserts its start
+	# state) and safe mid-animation: a door still sliding down is
+	# stopped and put back before it can finish opening.
+	if _door_tween != null and _door_tween.is_valid():
+		_door_tween.kill()
+	_door_tween = null
+	progress = 0
+	solved = false
+	door_open = false
+	for rune in _runes:
+		if rune != null and rune.has_method("reset_to_initial"):
+			rune.reset_to_initial()
+		elif rune != null and rune.has_method("set_lit"):
+			rune.set_lit(false)
+	if _door_shape != null:
+		_door_shape.set_deferred("disabled", false)
+	if _door_visual != null:
+		_door_visual.visible = true
+		_door_visual.position.y = _door_visual_start_y
+		_door_visual.modulate = Color(1, 1, 1, 1)
 
 func _validate_exports() -> void:
 	# A bad order must never break the puzzle: fall back to 0,1,2,3.
@@ -92,6 +119,8 @@ func _resolve_door() -> void:
 		return
 	_door_shape = _door.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	_door_visual = _door.get_node_or_null("Visual") as Sprite2D
+	if _door_visual != null:
+		_door_visual_start_y = _door_visual.position.y
 
 func _rune_texture(index: int) -> Texture2D:
 	# Loaded at runtime and guarded: a missing import leaves the mural
@@ -173,11 +202,11 @@ func _open_door() -> void:
 		_door_shape.set_deferred("disabled", true)
 	if _door_visual != null:
 		var start_y: float = _door_visual.position.y
-		var tween: Tween = create_tween()
-		tween.set_parallel(true)
-		tween.tween_property(_door_visual, "position:y", start_y + 128.0, 0.8)
-		tween.tween_property(_door_visual, "modulate:a", 0.0, 0.8)
-		tween.chain().tween_callback(_door_visual.hide)
+		_door_tween = create_tween()
+		_door_tween.set_parallel(true)
+		_door_tween.tween_property(_door_visual, "position:y", start_y + 128.0, 0.8)
+		_door_tween.tween_property(_door_visual, "modulate:a", 0.0, 0.8)
+		_door_tween.chain().tween_callback(_door_visual.hide)
 	_play_door_sound()
 	_fx_burst(global_position + Vector2(0, -64), Color(0.72, 0.78, 1.0))
 

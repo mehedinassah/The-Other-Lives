@@ -27,11 +27,13 @@ var fire_count: int = 0
 var _timer: float = 0.0
 var _rise_t: float = 0.0
 var _hit_bodies: Array = []
+var _spikes_initial_pos: Vector2 = Vector2(0, -16)
 
 @onready var plate_visual: Sprite2D = $PlateVisual
 @onready var spikes_visual: Sprite2D = $SpikesVisual
 
 func _ready() -> void:
+	add_to_group("resettable")
 	# Fallback textures if the scene was built without them: a missing
 	# import must never break the script at load.
 	if plate_visual != null and plate_visual.texture == null:
@@ -44,7 +46,27 @@ func _ready() -> void:
 			spikes_visual.texture = spikes_tex
 	if spikes_visual != null:
 		spikes_visual.visible = false
+		_spikes_initial_pos = spikes_visual.position
 	body_entered.connect(_on_body_entered)
+
+
+## Level-reset entry point (called when the player respawns at a
+## checkpoint). Back to armed and retracted, ready to pop up again.
+## Idempotent: an armed trap is unchanged. If the player is still
+## standing on the plate, it starts arming at once, as usual.
+func reset_to_initial() -> void:
+	state = "armed"
+	spikes_up = false
+	_timer = 0.0
+	_rise_t = 0.0
+	_hit_bodies.clear()
+	if spikes_visual != null:
+		spikes_visual.visible = false
+		spikes_visual.position = _spikes_initial_pos
+	for body in get_overlapping_bodies():
+		if body.is_in_group("player"):
+			_start_arming()
+			break
 
 func _fx() -> Node:
 	return get_tree().get_first_node_in_group("impact_fx")

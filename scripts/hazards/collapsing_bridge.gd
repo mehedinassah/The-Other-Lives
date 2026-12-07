@@ -53,9 +53,17 @@ var _plank_cracked_tex: Texture2D = null
 
 
 func _ready() -> void:
+	add_to_group("resettable")
 	_plank_tex = _load_plank_texture(PLANK_TEX_PATH, false)
 	_plank_cracked_tex = _load_plank_texture(PLANK_CRACKED_TEX_PATH, true)
 	_build_planks()
+
+
+## Level-reset entry point (called when the player respawns at a
+## checkpoint). Same as reset(); kept under this name so the central
+## reset can find every hazard by one method name.
+func reset_to_initial() -> void:
+	reset()
 
 
 ## Restore every plank to its intact state (called by the level /

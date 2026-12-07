@@ -35,6 +35,7 @@ var _land_offset: float = 108.0
 @onready var hit_area: Area2D = $Falling/HitArea
 
 func _ready() -> void:
+	add_to_group("resettable")
 	# Fallback texture if the scene was built without one.
 	if visual != null and visual.texture == null:
 		var tex: Texture2D = load("res://assets/sprites/hazards/stalactite.png")
@@ -128,6 +129,13 @@ func _land() -> void:
 	var sfx: Node = _sfx()
 	if sfx != null and sfx.has_method("play_thud"):
 		sfx.play_thud()
+
+## Level-reset entry point (called when the player respawns at a
+## checkpoint). Same as reset(); kept under this name so the central
+## reset can find every hazard by one method name.
+func reset_to_initial() -> void:
+	reset()
+
 
 func reset() -> void:
 	# Back on the ceiling, ready to fall again. Called when the player

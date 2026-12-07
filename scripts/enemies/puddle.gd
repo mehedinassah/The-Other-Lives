@@ -30,6 +30,9 @@ var _damage_timer: float = 0.8
 
 func _ready() -> void:
 	add_to_group("puddle")
+	# Level reset (player respawn) frees every live leftover in this
+	# group — see the central reset, which queue_frees "hazard_leftover".
+	add_to_group("hazard_leftover")
 	if ResourceLoader.exists(PUDDLE_TEX_PATH):
 		visual.texture = load(PUDDLE_TEX_PATH)
 	else:

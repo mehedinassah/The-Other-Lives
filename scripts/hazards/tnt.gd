@@ -9,7 +9,8 @@ class_name TNTBarrel
 # (via their own take_damage, so dodge / block / i-frames still apply),
 # breaks cracked walls in range, and throws sparks + camera shake +
 # a heavy boom. The barrel is consumed by its own blast and can never
-# be re-triggered.
+# be re-triggered until the player respawns at a checkpoint, when
+# reset_to_initial() brings it back un-lit.
 #
 # The barrel sits on collision layer 2 (like an enemy), so the
 # player's sword Area2D (mask 2) detects it through take_damage -
@@ -33,12 +34,31 @@ var _flash_on: bool = false
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 func _ready() -> void:
+	add_to_group("resettable")
 	# Fallback texture if the scene was built without one: a missing
 	# import must never break the script at load.
 	if sprite.texture == null:
 		var tex: Texture2D = load("res://assets/sprites/hazards/tnt_barrel.png")
 		if tex != null:
 			sprite.texture = tex
+
+
+## Level-reset entry point (called when the player respawns at a
+## checkpoint). A lit or exploded barrel comes back un-lit, visible
+## and solid, ready to be hit again. Idempotent: a barrel that was
+## never touched is unchanged.
+func reset_to_initial() -> void:
+	is_lit = false
+	exploded = false
+	flash_count = 0
+	_fuse_timer = 0.0
+	_flash_timer = 0.0
+	_flash_on = false
+	if sprite != null:
+		sprite.modulate = Color(1, 1, 1, 1)
+		sprite.visible = true
+	if collision_shape != null:
+		collision_shape.set_deferred("disabled", false)
 
 func _fx() -> Node:
 	return get_tree().get_first_node_in_group("impact_fx")
@@ -117,7 +137,8 @@ func _explode() -> void:
 	for wall in get_tree().get_nodes_in_group("destructible_wall"):
 		if wall != null and is_instance_valid(wall) and wall.has_method("on_explosion"):
 			wall.on_explosion(center, wall_break_radius)
-	# The barrel is consumed by its own blast.
+	# The barrel is consumed by its own blast: hidden and non-solid.
+	# It is NOT freed, so reset_to_initial() can bring it back when
+	# the player respawns at a checkpoint.
 	collision_shape.set_deferred("disabled", true)
 	sprite.visible = false
-	queue_free()

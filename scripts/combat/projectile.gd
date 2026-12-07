@@ -41,6 +41,11 @@ var _hit_bodies: Array = []
 var _applied_tint: Color = Color(1, 1, 1, 1)
 
 func _ready() -> void:
+	# Level reset (player respawn) frees every live leftover in this
+	# group — arrows, boss lasers/fireballs and Arash's bolt are all
+	# Projectile instances, so one group covers them all. See the
+	# central reset, which queue_frees "hazard_leftover".
+	add_to_group("hazard_leftover")
 	body_entered.connect(_on_body_entered)
 	# Deferred: spawners set gravity_strength / tint right after
 	# add_child (the archer sets gravity_strength after the add), so

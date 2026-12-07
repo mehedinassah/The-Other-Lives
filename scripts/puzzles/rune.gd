@@ -22,11 +22,24 @@ const LIT_MODULATE: Color = Color(1.15, 1.25, 2.0, 1.0)
 
 var is_lit: bool = false
 
+var _lit_tween: Tween = null
+
 @onready var visual: Sprite2D = $Visual
 
 func _ready() -> void:
+	add_to_group("resettable")
 	if visual != null:
 		visual.modulate = DIM_MODULATE
+
+func reset_to_initial() -> void:
+	# Level reset (player respawn): back to dim / unlit, whatever
+	# state the rune was in. Idempotent and safe mid-pop-tween.
+	if _lit_tween != null and _lit_tween.is_valid():
+		_lit_tween.kill()
+	_lit_tween = null
+	set_lit(false)
+	if visual != null:
+		visual.scale = Vector2.ONE
 
 func take_damage(_amount: int, _from_direction: float, _heavy: bool = false, _launch: bool = false) -> void:
 	# Called by the player's sword (SwordArea body_entered), exactly
@@ -43,5 +56,5 @@ func set_lit(value: bool) -> void:
 	if value:
 		# Small pop so a correct hit reads at a glance.
 		visual.scale = Vector2(1.25, 1.25)
-		var tween: Tween = create_tween()
-		tween.tween_property(visual, "scale", Vector2.ONE, 0.15)
+		_lit_tween = create_tween()
+		_lit_tween.tween_property(visual, "scale", Vector2.ONE, 0.15)

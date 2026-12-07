@@ -22,15 +22,30 @@ signal hit
 var hit_count: int = 0
 
 var _flash_timer: float = 0.0
+var _initial_scale_x: float = 1.0
 
 @onready var sprite: Sprite2D = $Visual
 
 func _ready() -> void:
+	add_to_group("resettable")
 	# Fallback texture if the scene was built without one.
 	if sprite != null and sprite.texture == null:
 		var tex: Texture2D = load("res://assets/sprites/hazards/switch.png")
 		if tex != null:
 			sprite.texture = tex
+	if sprite != null:
+		_initial_scale_x = sprite.scale.x
+
+func reset_to_initial() -> void:
+	# Level reset (player respawn): the lever is un-pressed and ready
+	# to be hit again. Every hit flips the lever's facing, so the
+	# stored starting facing is restored, not just toggled back.
+	# Idempotent: a never-hit switch just re-asserts its start state.
+	hit_count = 0
+	_flash_timer = 0.0
+	if sprite != null:
+		sprite.scale.x = _initial_scale_x
+		sprite.modulate = Color(1, 1, 1, 1)
 
 func _sfx() -> Node:
 	return get_tree().get_first_node_in_group("sfx")

@@ -25,6 +25,9 @@ var _burst: bool = false
 
 func _ready() -> void:
 	add_to_group("egg")
+	# Level reset (player respawn) frees every live leftover in this
+	# group — see the central reset, which queue_frees "hazard_leftover".
+	add_to_group("hazard_leftover")
 	if ResourceLoader.exists(EGG_TEX_PATH):
 		visual.texture = load(EGG_TEX_PATH)
 	else:
