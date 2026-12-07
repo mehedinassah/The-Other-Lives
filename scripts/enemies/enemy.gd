@@ -142,16 +142,15 @@ func _set_state(new_state: int, duration: float) -> void:
 		attack_visual.visible = false
 
 func _physics_process(delta: float) -> void:
-	if global_position.y > 900.0:
+	if global_position.y > 900.0 and state != State.DEFEATED:
 		_respawn()
 		return
 	if state == State.DEFEATED:
-		_respawn_timer -= delta
+		# Stay dead until the player respawns at a checkpoint: the
+		# corpse falls and settles, but never comes back on a timer.
 		if not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		move_and_slide()
-		if _respawn_timer <= 0.0:
-			_respawn()
 		return
 	if not is_on_floor():
 		velocity.y += get_gravity().y * delta
@@ -405,12 +404,25 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
-	_respawn_timer = respawn_time
 	visual.visible = true
 	visual.texture = DEAD_TEX
 	visual.position = Vector2(0, -12)
 	_update_collision()
 	hp_label.text = "Defeated!"
+	_grant_kill_gold()
+
+func _grant_kill_gold() -> void:
+	var player: Node = get_tree().get_first_node_in_group("player")
+	if player != null and player.has_method("add_gold"):
+		player.add_gold(1)
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(global_position + Vector2(0, -24), Color(1.0, 0.85, 0.3, 1), 10, 180.0)
+
+func reset_to_spawn() -> void:
+	# Called by the player on checkpoint respawn: a killed enemy
+	# comes back at its post, alive and at full health.
+	_respawn()
 
 func _respawn() -> void:
 	health = max_health

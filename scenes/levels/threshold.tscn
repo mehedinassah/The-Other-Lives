@@ -674,6 +674,15 @@ offset_bottom = 44.0
 text = "THE GATE"
 horizontal_alignment = 2
 
+[node name="GoldLabel" type="Label" parent="HUD"]
+offset_left = 1120.0
+offset_top = 48.0
+offset_right = 1260.0
+offset_bottom = 72.0
+text = "Gold: 0"
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+
 [node name="ControlsBG" type="ColorRect" parent="HUD"]
 offset_left = 14.0
 offset_top = 648.0
@@ -774,18 +783,6 @@ shape = SubResource("RectangleShape2D_floor_5")
 [node name="Visual" type="Sprite2D" parent="FloorZ5"]
 region_enabled = true
 region_rect = Rect2(960, 0, 1000, 64)
-texture_filter = 0
-texture = ExtResource("29_ground")
-
-[node name="FloorZ6" type="StaticBody2D" parent="."]
-position = Vector2(13200.0, 688)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorZ6"]
-shape = SubResource("RectangleShape2D_floor_6")
-
-[node name="Visual" type="Sprite2D" parent="FloorZ6"]
-region_enabled = true
-region_rect = Rect2(900, 0, 200, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
 
@@ -971,6 +968,19 @@ texture = ExtResource("31_pit")
 position = Vector2(13350.0, 848)
 region_enabled = true
 region_rect = Rect2(0, 0, 100, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="PitZ3bDark" type="Sprite2D" parent="."]
+position = Vector2(13200.0, 736.0)
+scale = Vector2(2.500, 2.500)
+texture_filter = 0
+texture = ExtResource("31_pit")
+
+[node name="PitZ3bBottom" type="Sprite2D" parent="."]
+position = Vector2(13200.0, 848)
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
 
@@ -1447,6 +1457,86 @@ position = Vector2(27100, 656)
 patrol_left = 26800.0
 patrol_right = 27400.0
 
+[node name="SwordsmanA3" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(2300, 656)
+patrol_left = 2100.0
+patrol_right = 2500.0
+
+[node name="SwordsmanA4" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(4800, 656)
+patrol_left = 4600.0
+patrol_right = 5100.0
+
+[node name="SwordsmanA5" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(7000, 656)
+patrol_left = 6800.0
+patrol_right = 7300.0
+
+[node name="SwordsmanA6" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(8500, 656)
+patrol_left = 8300.0
+patrol_right = 8800.0
+
+[node name="SwordsmanA7" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(10800, 656)
+patrol_left = 10600.0
+patrol_right = 11100.0
+
+[node name="SwordsmanB6" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(12500, 656)
+patrol_left = 12300.0
+patrol_right = 12800.0
+
+[node name="SwordsmanB7" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(16000, 656)
+patrol_left = 15700.0
+patrol_right = 16100.0
+
+[node name="SwordsmanB8" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(17800, 656)
+patrol_left = 17600.0
+patrol_right = 18000.0
+
+[node name="SwordsmanB9" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(19500, 656)
+patrol_left = 19300.0
+patrol_right = 19700.0
+
+[node name="SwordsmanB10" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(22800, 656)
+patrol_left = 22600.0
+patrol_right = 23000.0
+
+[node name="SwordsmanB11" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(25200, 656)
+patrol_left = 25000.0
+patrol_right = 25400.0
+
+[node name="SwordsmanC1" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(31500, 656)
+patrol_left = 31300.0
+patrol_right = 31700.0
+
+[node name="SwordsmanC2" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(34500, 656)
+patrol_left = 34300.0
+patrol_right = 34700.0
+
+[node name="SwordsmanC3" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(37200, 130)
+patrol_left = 37000.0
+patrol_right = 37400.0
+
+[node name="SwordsmanC4" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(41000, 130)
+patrol_left = 40950.0
+patrol_right = 41150.0
+
+[node name="SwordsmanB12" parent="." instance=ExtResource("2_enemy")]
+position = Vector2(23800, 432)
+patrol_left = 23600.0
+patrol_right = 24000.0
+
 [node name="ArcherA" parent="." instance=ExtResource("46_archer")]
 position = Vector2(9790, 352)
 ledge_left = 9690.0
@@ -1466,6 +1556,46 @@ ledge_right = 19890.0
 position = Vector2(23200, 432)
 ledge_left = 23000.0
 ledge_right = 23400.0
+
+[node name="ArcherA2" parent="." instance=ExtResource("46_archer")]
+position = Vector2(9660, 428)
+ledge_left = 9580.0
+ledge_right = 9740.0
+
+[node name="ArcherA3" parent="." instance=ExtResource("46_archer")]
+position = Vector2(850, 458)
+ledge_left = 780.0
+ledge_right = 920.0
+
+[node name="ArcherA4" parent="." instance=ExtResource("46_archer")]
+position = Vector2(3120, 516)
+ledge_left = 3040.0
+ledge_right = 3200.0
+
+[node name="ArcherB4" parent="." instance=ExtResource("46_archer")]
+position = Vector2(20560, 504)
+ledge_left = 20480.0
+ledge_right = 20640.0
+
+[node name="ArcherB5" parent="." instance=ExtResource("46_archer")]
+position = Vector2(16940, 580)
+ledge_left = 16860.0
+ledge_right = 17020.0
+
+[node name="ArcherB6" parent="." instance=ExtResource("46_archer")]
+position = Vector2(28000, 576)
+ledge_left = 27920.0
+ledge_right = 28080.0
+
+[node name="ArcherB7" parent="." instance=ExtResource("46_archer")]
+position = Vector2(27000, 432)
+ledge_left = 26800.0
+ledge_right = 27200.0
+
+[node name="ArcherC1" parent="." instance=ExtResource("46_archer")]
+position = Vector2(35250, 130)
+ledge_left = 35170.0
+ledge_right = 35330.0
 
 [node name="BridgeLong" parent="." instance=ExtResource("47_bridge")]
 position = Vector2(13200, 656)
@@ -1503,6 +1633,50 @@ open_time = 3.0
 [node name="StalactiteB" parent="." instance=ExtResource("55_stal")]
 position = Vector2(15600, 462)
 floor_y = 656.0
+
+[node name="TNTHigh" parent="." instance=ExtResource("49_tnt")]
+position = Vector2(21500, 432)
+
+[node name="DestructibleWallHigh" parent="." instance=ExtResource("50_dwall")]
+position = Vector2(21600, 432)
+
+[node name="SpikeTrapHigh" parent="." instance=ExtResource("54_spike")]
+position = Vector2(24600, 432)
+
+[node name="StalactiteBeamHigh" type="StaticBody2D" parent="."]
+position = Vector2(25000, 256)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StalactiteBeamHigh"]
+shape = SubResource("RectangleShape2D_beam400")
+
+[node name="Visual" type="Sprite2D" parent="StalactiteBeamHigh"]
+scale = Vector2(2, 1)
+texture_filter = 0
+texture = ExtResource("30_platform")
+
+[node name="StalColumnHighL" type="Sprite2D" parent="."]
+position = Vector2(24800, 242)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("27_column")
+
+[node name="StalColumnHighR" type="Sprite2D" parent="."]
+position = Vector2(25200, 242)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("27_column")
+
+[node name="StalactiteHigh" parent="." instance=ExtResource("55_stal")]
+position = Vector2(25000, 268)
+floor_y = 432.0
+
+[node name="SwitchHigh" parent="." instance=ExtResource("52_switch")]
+position = Vector2(26200, 432)
+portcullis_path = NodePath("../PortcullisHigh")
+
+[node name="PortcullisHigh" parent="." instance=ExtResource("53_portcullis")]
+position = Vector2(26500, 432)
+open_time = 3.0
 
 [node name="RunePuzzle" parent="." instance=ExtResource("51_rune")]
 position = Vector2(24000, 656)
@@ -2250,6 +2424,54 @@ patrol_left = 42400.0
 patrol_right = 42700.0
 patrol_y = 120.0
 
+[node name="FlyerA1" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(4500, 506)
+patrol_left = 4300.0
+patrol_right = 4700.0
+patrol_y = 506.0
+
+[node name="FlyerA2" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(9000, 506)
+patrol_left = 8800.0
+patrol_right = 9200.0
+patrol_y = 506.0
+
+[node name="FlyerB1" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(19000, 506)
+patrol_left = 18800.0
+patrol_right = 19200.0
+patrol_y = 506.0
+
+[node name="FlyerB2" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(28700, 506)
+patrol_left = 28500.0
+patrol_right = 28900.0
+patrol_y = 506.0
+
+[node name="FlyerC5" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(33000, 506)
+patrol_left = 32800.0
+patrol_right = 33200.0
+patrol_y = 506.0
+
+[node name="FlyerC6" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(37000, -20)
+patrol_left = 36800.0
+patrol_right = 37200.0
+patrol_y = -20.0
+
+[node name="FlyerC7" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(38900, -20)
+patrol_left = 38700.0
+patrol_right = 39100.0
+patrol_y = -20.0
+
+[node name="FlyerC8" parent="." instance=ExtResource("56_flyer")]
+position = Vector2(41500, -20)
+patrol_left = 41300.0
+patrol_right = 41700.0
+patrol_y = -20.0
+
 [node name="BoulderC1" parent="." instance=ExtResource("57_boulder")]
 position = Vector2(34900, 200)
 roll_direction = -1.0
@@ -2323,7 +2545,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="Checkpoint3" type="Area2D" parent="."]
-position = Vector2(44500, 74)
+position = Vector2(43800, 74)
 z_index = -1
 collision_layer = 0
 collision_mask = 1

@@ -29,6 +29,10 @@ func _ready() -> void:
 		visual.texture = load(EGG_TEX_PATH)
 	else:
 		visual.texture = _make_fallback_texture()
+	# Pale green tint: the egg sprite itself is purple-grey, and the
+	# green makes it read as a distinct "egg" colour, different from
+	# the gold arrow and the violet burst it leaves behind.
+	visual.modulate = Color(0.6, 1.0, 0.6, 1)
 	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	body_entered.connect(_on_body_entered)
 
@@ -38,7 +42,7 @@ func _make_fallback_texture() -> Texture2D:
 	image.fill(Color(0, 0, 0, 0))
 	for y in range(2, 14):
 		for x in range(4, 12):
-			image.set_pixel(x, y, Color(0.33, 0.29, 0.42, 1))
+			image.set_pixel(x, y, Color(0.3, 0.55, 0.3, 1))
 	return ImageTexture.create_from_image(image)
 
 

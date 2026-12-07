@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/gatekeeper_sword.png" id="5_dropped"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_boss"]
-size = Vector2(40, 96)
+size = Vector2(48, 112)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_attack"]
 size = Vector2(44, 28)
@@ -18,19 +18,19 @@ collision_mask = 1
 script = ExtResource("1_gatekeeper")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -48)
+position = Vector2(0, -56)
 shape = SubResource("RectangleShape2D_boss")
 
 [node name="Visual" type="Sprite2D" parent="."]
-position = Vector2(0, -48)
+position = Vector2(0, -64)
 texture_filter = 0
 texture = ExtResource("2_idle")
 
 [node name="HpLabel" type="Label" parent="."]
 offset_left = -48.0
-offset_top = -132.0
+offset_top = -164.0
 offset_right = 48.0
-offset_bottom = -112.0
+offset_bottom = -144.0
 text = "HP: 24"
 horizontal_alignment = 1
 

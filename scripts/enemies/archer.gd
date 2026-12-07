@@ -56,6 +56,15 @@ var _flash_timer: float = 0.0
 var _player: Node2D = null
 var _dodge_passable: bool = false
 var _floor_body: Node2D = null
+# Dashed aim line: pre-created Line2D dash segments, laid along the
+# bow -> player direction while aiming ("- - - -"). The old solid
+# AimLine node is kept in the scene but never shown.
+const DASH_COUNT: int = 14
+const DASH_LEN: float = 12.0
+const DASH_GAP: float = 10.0
+const DASH_COLOR: Color = Color(1, 0.9, 0.5, 0.35)
+var _aim_dashes: Node2D = null
+var _dash_lines: Array[Line2D] = []
 
 @onready var visual: Sprite2D = $Visual
 @onready var hp_label: Label = $HpLabel
@@ -95,27 +104,44 @@ func _ready() -> void:
 	if ledge_left == 0.0 and ledge_right == 0.0:
 		ledge_left = _spawn_position.x - 110.0
 		ledge_right = _spawn_position.x + 110.0
+	_build_aim_dashes()
 	_set_state(State.IDLE, 0.0)
 	_update_hp_label()
+
+func _build_aim_dashes() -> void:
+	_aim_dashes = Node2D.new()
+	_aim_dashes.name = "AimDashes"
+	add_child(_aim_dashes)
+	for i in DASH_COUNT:
+		var dash := Line2D.new()
+		dash.width = 1.5
+		dash.default_color = DASH_COLOR
+		dash.points = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
+		dash.visible = false
+		_aim_dashes.add_child(dash)
+		_dash_lines.append(dash)
+	# The old solid line is retired: the dashes replace it.
+	aim_line.visible = false
 
 func _set_state(new_state: int, duration: float) -> void:
 	state = new_state
 	_state_timer = duration
-	aim_line.visible = new_state == State.AIM
+	# Only visible while aiming; the solid AimLine stays hidden.
+	aim_line.visible = false
+	if _aim_dashes != null:
+		_aim_dashes.visible = new_state == State.AIM
 	if new_state != State.AIM and _flash_timer <= 0.0:
 		visual.modulate = Color(1, 1, 1, 1)
 
 func _physics_process(delta: float) -> void:
-	if global_position.y > 900.0:
+	if global_position.y > 900.0 and state != State.DEFEATED:
 		_respawn()
 		return
 	if state == State.DEFEATED:
-		_respawn_timer -= delta
+		# Stay dead until the player respawns at a checkpoint.
 		if not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		move_and_slide()
-		if _respawn_timer <= 0.0:
-			_respawn()
 		return
 	if not is_on_floor():
 		velocity.y += get_gravity().y * delta
@@ -229,10 +255,33 @@ func _update_floor_body() -> void:
 			_floor_body = collision.get_collider()
 
 func _update_aim_line() -> void:
-	# Faint line from the bow to the player's chest (local space).
+	# Dashed line from the bow to the player's chest (local space):
+	# dash segments of DASH_LEN separated by DASH_GAP, laid along
+	# the bow -> player direction. Segments past the player are hidden.
+	if _aim_dashes == null or _player == null:
+		return
 	var bow: Vector2 = Vector2(16.0 * visual.scale.x, -24.0)
 	var target: Vector2 = to_local(_player.global_position + Vector2(0, -24))
-	aim_line.points = PackedVector2Array([bow, target])
+	var to_target: Vector2 = target - bow
+	var total_len: float = to_target.length()
+	if total_len <= 0.01:
+		for dash in _dash_lines:
+			dash.visible = false
+		return
+	var direction: Vector2 = to_target / total_len
+	var step: float = DASH_LEN + DASH_GAP
+	for i in DASH_COUNT:
+		var dash: Line2D = _dash_lines[i]
+		var start_dist: float = float(i) * step
+		if start_dist >= total_len:
+			dash.visible = false
+			continue
+		var end_dist: float = minf(start_dist + DASH_LEN, total_len)
+		dash.points = PackedVector2Array([
+			bow + direction * start_dist,
+			bow + direction * end_dist,
+		])
+		dash.visible = true
 
 func _fire() -> void:
 	if _player == null:
@@ -303,12 +352,25 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
-	_respawn_timer = respawn_time
 	visual.visible = true
 	visual.texture = DEAD_TEX
 	visual.position = Vector2(0, -12)
 	_update_collision()
 	hp_label.text = "Defeated!"
+	_grant_kill_gold()
+
+func _grant_kill_gold() -> void:
+	var player: Node = get_tree().get_first_node_in_group("player")
+	if player != null and player.has_method("add_gold"):
+		player.add_gold(1)
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(global_position + Vector2(0, -24), Color(1.0, 0.85, 0.3, 1), 10, 180.0)
+
+func reset_to_spawn() -> void:
+	# Called by the player on checkpoint respawn: a killed archer
+	# comes back at its post, alive and at full health.
+	_respawn()
 
 func _respawn() -> void:
 	health = max_health

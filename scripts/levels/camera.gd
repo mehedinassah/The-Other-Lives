@@ -36,7 +36,11 @@ func _process(delta: float) -> void:
 	var min_x: float = 640.0
 	var max_x: float = maxf(640.0, level_width - 640.0)
 	target.x = clampf(target.x, min_x, max_x)
-	target.y = clampf(target.y, 330.0, 390.0)
+	# Vertical follow: the camera moves up with the player on the Zone C
+	# climb (~600px) and the high route, clamped to the level's real
+	# vertical extent so it never shows void below the floor (y~656)
+	# or empty sky far above the highest landing (y~-44).
+	target.y = clampf(target.y, -60.0, 360.0)
 	_base_position = _base_position.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	position = _base_position
 	# Shake: random offset that decays.

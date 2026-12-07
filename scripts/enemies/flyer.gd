@@ -142,7 +142,8 @@ func stun(duration: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEFEATED:
-		_respawn_timer -= delta
+		# Stay dead until the player respawns at a checkpoint: the
+		# corpse falls and settles, but never comes back on a timer.
 		if not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		else:
@@ -151,8 +152,6 @@ func _physics_process(delta: float) -> void:
 			collision_shape.set_deferred("disabled", true)
 		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 		move_and_slide()
-		if _respawn_timer <= 0.0:
-			_respawn()
 		return
 
 	if _flash_timer > 0.0:
@@ -285,11 +284,24 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
-	_respawn_timer = respawn_time
 	visual.modulate = Color(0.4, 0.4, 0.5, 1)
 	visual.texture = _flyer_down_tex
 	_update_collision()
 	hp_label.text = "Defeated!"
+	_grant_kill_gold()
+
+func _grant_kill_gold() -> void:
+	var player: Node = get_tree().get_first_node_in_group("player")
+	if player != null and player.has_method("add_gold"):
+		player.add_gold(1)
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(global_position, Color(1.0, 0.85, 0.3, 1), 10, 180.0)
+
+func reset_to_spawn() -> void:
+	# Called by the player on checkpoint respawn: a killed flyer
+	# comes back at its post, alive and at full health.
+	_respawn()
 
 
 func _respawn() -> void:

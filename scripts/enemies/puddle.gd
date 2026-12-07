@@ -15,6 +15,11 @@ const PUDDLE_TEX_PATH: String = "res://assets/sprites/enemies/puddle.png"
 @export var damage_interval: float = 1.0
 
 var age: float = 0.0
+# Violet tint, the same hue family as the egg's burst, so the puddle
+# reads as "egg goo" left behind by the burst. The texture itself is
+# already dark violet; the tint makes the link deliberate and keeps
+# it distinct from the gold arrow and the grey/brown boulder dust.
+const PUDDLE_TINT: Color = Color(0.85, 0.7, 1.0, 1)
 # Grace period after spawning: the egg's burst just hit, so the fresh
 # puddle waits a moment before it can hurt - the burst and the puddle
 # are two separate threats, not one double hit.
@@ -29,6 +34,7 @@ func _ready() -> void:
 		visual.texture = load(PUDDLE_TEX_PATH)
 	else:
 		visual.texture = _make_fallback_texture()
+	visual.modulate = PUDDLE_TINT
 	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
@@ -47,9 +53,10 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	# Fade out over the last 0.8s so the player can see it going.
+	# Keep the violet tint while fading: only the alpha drops.
 	if age > lifetime - 0.8:
 		var remaining: float = clampf((lifetime - age) / 0.8, 0.0, 1.0)
-		visual.modulate = Color(1, 1, 1, remaining)
+		visual.modulate = Color(PUDDLE_TINT.r, PUDDLE_TINT.g, PUDDLE_TINT.b, remaining)
 	if _damage_timer > 0.0:
 		_damage_timer -= delta
 		return

@@ -98,6 +98,7 @@ const WALK_B_TEX: Texture2D = preload("res://assets/sprites/hero/walk_4.png")
 const ATTACK_TEX: Texture2D = preload("res://assets/sprites/hero/attack1_3.png")
 
 var health: int = 5
+var gold: int = 0
 var facing: float = 1.0
 var is_blocking: bool = false
 var is_dodging: bool = false
@@ -646,6 +647,10 @@ func set_spawn_position(pos: Vector2) -> void:
 	# Called by checkpoints. Falling after this respawns here.
 	_spawn_position = pos
 
+func add_gold(amount: int) -> void:
+	# Gold persists across deaths: never reset in _respawn().
+	gold += amount
+
 func _respawn() -> void:
 	health = max_health
 	_half_damage_accum = 0.0
@@ -658,6 +663,16 @@ func _respawn() -> void:
 	is_blocking = false
 	is_crouching = false
 	_set_enemies_passable(false)
+	# Killed enemies stay dead until the player respawns at a
+	# checkpoint: bring them all back at their posts. The Gatekeeper
+	# boss is skipped here - the boss arena resets him (reset_fight).
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("reset_fight"):
+			continue
+		if enemy.has_method("reset_to_spawn"):
+			enemy.reset_to_spawn()
 	_attack_timer = 0.0
 	_end_attack()
 	_invuln_timer = 1.0
