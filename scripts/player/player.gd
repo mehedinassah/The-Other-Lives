@@ -669,13 +669,18 @@ func _respawn() -> void:
 	sprite.texture = IDLE_TEX
 	sprite.position = Vector2(0, -24)
 	sprite.scale = Vector2(facing, 1.0)
-	# Emerge from the checkpoint: start transparent and fade in, with a
-	# burst of pale blue-violet energy at the respawn point.
+	# Emerge from the checkpoint portal: start transparent and fade in,
+	# with a burst of pale blue-violet energy at the respawn point. The
+	# portal itself flares as the player comes through it.
 	_respawn_fade_timer = 0.4
 	sprite.modulate = Color(1, 1, 1, 0)
 	var rs_fx: Node = _fx()
 	if rs_fx != null and rs_fx.has_method("burst"):
-		rs_fx.burst(global_position + Vector2(0, -24), Color(0.72, 0.78, 1.0), 16, 200)
+		rs_fx.burst(global_position + Vector2(0, -24), Color(0.72, 0.78, 1.0), 24, 260)
+		rs_fx.burst(global_position + Vector2(0, -24), Color(1.0, 1.0, 1.0), 10, 180)
+	var cp: Node = get_tree().get_first_node_in_group("checkpoint")
+	if cp != null and cp.has_method("flare"):
+		cp.flare()
 	_update_collision_shape()
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health

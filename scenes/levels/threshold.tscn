@@ -420,6 +420,7 @@ texture = ExtResource("30_platform")
 
 [node name="Checkpoint" type="Area2D" parent="."]
 position = Vector2(1320, 600)
+z_index = -1
 collision_layer = 0
 collision_mask = 1
 script = ExtResource("6_checkpoint")
