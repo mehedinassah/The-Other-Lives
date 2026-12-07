@@ -56,7 +56,9 @@ func _on_body_entered(body: Node2D) -> void:
 	# Feedback: hide the heart, show the message, chime + gold sparks.
 	if sprite != null:
 		sprite.visible = false
-	monitoring = false
+	# Deferred: setting monitoring inside body_entered is blocked during
+	# the in/out signal ("Function blocked during in/out signal").
+	set_deferred("monitoring", false)
 	if label != null:
 		label.text = "Max HP up! 5 -> 6"
 		label.modulate.a = 1.0
