@@ -128,6 +128,8 @@ var _anim_name: String = ""
 var _anim_frame: int = 0
 var _land_timer: float = 0.0
 var _death_timer: float = 0.0
+var _jumps_used: int = 0
+var _respawn_fade_timer: float = 0.0
 var _was_in_air: bool = false
 var _fall_velocity: float = 0.0
 var _hit_bodies: Array = []
@@ -191,6 +193,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var was_on_floor: bool = is_on_floor()
+	if was_on_floor:
+		_jumps_used = 0
 	if not was_on_floor:
 		velocity.y += get_gravity().y * delta
 		_fall_velocity = velocity.y
@@ -219,6 +223,11 @@ func _physics_process(delta: float) -> void:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0:
 			sprite.modulate = Color(1, 1, 1, 1)
+	if _respawn_fade_timer > 0.0:
+		# Emerging from the checkpoint: fade in from transparent.
+		_respawn_fade_timer -= delta
+		var fade_alpha: float = clampf(1.0 - (_respawn_fade_timer / 0.4), 0.0, 1.0)
+		sprite.modulate = Color(1, 1, 1, fade_alpha)
 	if _attack_timer > 0.0:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
@@ -282,8 +291,21 @@ func _physics_process(delta: float) -> void:
 			is_dodging = false
 			_set_enemies_passable(false)
 	else:
-		if Input.is_action_just_pressed("jump") and is_on_floor() and not is_blocking and not is_crouching:
-			velocity.y = jump_velocity
+		if Input.is_action_just_pressed("jump") and not is_blocking and not is_crouching:
+			if is_on_floor():
+				velocity.y = jump_velocity
+				_jumps_used = 1
+			elif _jumps_used < 2:
+				# Double jump: press jump again in mid-air (W / Space / Up,
+				# in any combination — they all feed the "jump" action).
+				velocity.y = jump_velocity
+				_jumps_used = 2
+				var dj_fx: Node = _fx()
+				if dj_fx != null and dj_fx.has_method("burst"):
+					dj_fx.burst(global_position + Vector2(0, -8), Color(0.85, 0.9, 1.0), 10, 160)
+				var dj_sfx: Node = _sfx()
+				if dj_sfx != null and dj_sfx.has_method("play_jump"):
+					dj_sfx.play_jump()
 		var direction: float = Input.get_axis("move_left", "move_right")
 		if is_blocking or is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
@@ -640,13 +662,20 @@ func _respawn() -> void:
 	_end_attack()
 	_invuln_timer = 1.0
 	_land_timer = 0.0
+	_jumps_used = 0
 	parry_label.text = ""
 	if _has_transformation():
 		transformation.revert()
 	sprite.texture = IDLE_TEX
 	sprite.position = Vector2(0, -24)
 	sprite.scale = Vector2(facing, 1.0)
-	sprite.modulate = Color(1, 1, 1, 1)
+	# Emerge from the checkpoint: start transparent and fade in, with a
+	# burst of pale blue-violet energy at the respawn point.
+	_respawn_fade_timer = 0.4
+	sprite.modulate = Color(1, 1, 1, 0)
+	var rs_fx: Node = _fx()
+	if rs_fx != null and rs_fx.has_method("burst"):
+		rs_fx.burst(global_position + Vector2(0, -24), Color(0.72, 0.78, 1.0), 16, 200)
 	_update_collision_shape()
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health

@@ -25,6 +25,8 @@ func _ready() -> void:
 	_players["block"] = _make_player(_make_tone(1200.0, 800.0, 0.15, 2))
 	_players["parry"] = _make_player(_make_tone(2000.0, 1500.0, 0.35, 2))
 	_players["hurt"] = _make_player(_make_tone(200.0, 80.0, 0.2, 0))
+	_players["jump"] = _make_player(_make_tone(400.0, 900.0, 0.12, 0))
+	_players["checkpoint"] = _make_player(_make_tone(1200.0, 1800.0, 0.4, 0))
 	# The swing is a quiet whoosh. The hit sounds are the loud ones.
 	_players["swing"].volume_db = -12.0
 
@@ -57,6 +59,12 @@ func play_parry() -> void:
 
 func play_hurt() -> void:
 	_play("hurt")
+
+func play_jump() -> void:
+	_play("jump")
+
+func play_checkpoint() -> void:
+	_play("checkpoint")
 
 # wave: 0 = sine sweep, 1 = sine + noise (thud), 2 = square (clang)
 func _make_tone(freq_start: float, freq_end: float, duration: float, wave: int) -> AudioStreamWAV:

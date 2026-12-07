@@ -40,7 +40,7 @@
 [ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/glow_warm.png" id="45_glowwarm"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
-size = Vector2(1200, 64)
+size = Vector2(1280, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_right"]
 size = Vector2(1280, 64)
@@ -345,21 +345,16 @@ script = ExtResource("4_fx")
 script = ExtResource("5_sfx")
 
 [node name="FloorLeft" type="StaticBody2D" parent="."]
-position = Vector2(600, 688)
+position = Vector2(640, 688)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FloorLeft"]
 shape = SubResource("RectangleShape2D_floor_left")
 
 [node name="Visual" type="Sprite2D" parent="FloorLeft"]
 region_enabled = true
-region_rect = Rect2(0, 0, 1200, 64)
+region_rect = Rect2(0, 0, 1280, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
-
-[node name="PitDark" type="Sprite2D" parent="."]
-position = Vector2(1240, 688)
-texture_filter = 0
-texture = ExtResource("31_pit")
 
 [node name="FloorRight" type="StaticBody2D" parent="."]
 position = Vector2(1920, 688)
@@ -374,7 +369,7 @@ texture_filter = 0
 texture = ExtResource("29_ground")
 
 [node name="PlatformA" type="StaticBody2D" parent="."]
-position = Vector2(450, 598)
+position = Vector2(450, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA"]
 shape = SubResource("RectangleShape2D_platform")
@@ -384,7 +379,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="PlatformB" type="StaticBody2D" parent="."]
-position = Vector2(770, 528)
+position = Vector2(850, 470)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB"]
 shape = SubResource("RectangleShape2D_platform")
@@ -394,7 +389,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="PlatformC" type="StaticBody2D" parent="."]
-position = Vector2(1450, 598)
+position = Vector2(1450, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformC"]
 shape = SubResource("RectangleShape2D_platform")
@@ -404,7 +399,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="PlatformD" type="StaticBody2D" parent="."]
-position = Vector2(1950, 598)
+position = Vector2(1900, 470)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD"]
 shape = SubResource("RectangleShape2D_platform")
@@ -414,7 +409,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="PlatformE" type="StaticBody2D" parent="."]
-position = Vector2(2250, 598)
+position = Vector2(2250, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformE"]
 shape = SubResource("RectangleShape2D_platform")
