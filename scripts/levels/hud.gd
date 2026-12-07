@@ -17,8 +17,13 @@ func _process(_delta: float) -> void:
 	var player: Node2D = get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
-	var health: int = player.get("health")
-	var max_health: int = player.get("max_health")
+	# Guard against a player whose script failed to load (e.g. a texture
+	# preload broke on a stale import cache): get() returns null, and
+	# assigning null to a typed int spams an error every frame.
+	var health = player.get("health")
+	var max_health = player.get("max_health")
+	if health == null or max_health == null:
+		return
 	if max_health <= 0:
 		return
 	var ratio: float = clampf(float(health) / float(max_health), 0.0, 1.0)
