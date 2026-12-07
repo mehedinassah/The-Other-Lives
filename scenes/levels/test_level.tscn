@@ -1,0 +1,112 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/levels/test_dummy.gd" id="2_dummy"]
+[ext_resource type="Script" path="res://scripts/levels/camera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/effects/impact_fx.gd" id="4_fx"]
+[ext_resource type="Script" path="res://scripts/effects/sfx.gd" id="5_sfx"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(220, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dummy"]
+size = Vector2(36, 96)
+
+[node name="TestLevel" type="Node2D"]
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(160, 500)
+
+[node name="Dummy" type="CharacterBody2D" parent="." groups=["enemy"]]
+collision_layer = 2
+collision_mask = 1
+position = Vector2(860, 656)
+script = ExtResource("2_dummy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Dummy"]
+position = Vector2(0, -48)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="Post" type="ColorRect" parent="Dummy"]
+offset_left = -18.0
+offset_top = -96.0
+offset_right = 18.0
+offset_bottom = 0.0
+color = Color(0.45, 0.28, 0.15, 1)
+
+[node name="Head" type="ColorRect" parent="Dummy"]
+offset_left = -22.0
+offset_top = -112.0
+offset_right = 22.0
+offset_bottom = -92.0
+color = Color(0.75, 0.2, 0.16, 1)
+
+[node name="DummyLabel" type="Label" parent="Dummy"]
+offset_left = -40.0
+offset_top = -140.0
+offset_right = 40.0
+offset_bottom = -120.0
+text = "DUMMY"
+horizontal_alignment = 1
+
+[node name="HpLabel" type="Label" parent="Dummy"]
+offset_left = -40.0
+offset_top = -160.0
+offset_right = 40.0
+offset_bottom = -140.0
+text = "HP: 999"
+horizontal_alignment = 1
+
+[node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
+position = Vector2(640, 360)
+position_smoothing_enabled = true
+position_smoothing_speed = 5.0
+level_width = 1280.0
+script = ExtResource("3_camera")
+
+[node name="ImpactFX" type="Node2D" parent="." groups=["impact_fx"]]
+script = ExtResource("4_fx")
+
+[node name="SFX" type="Node" parent="." groups=["sfx"]]
+script = ExtResource("5_sfx")
+
+[node name="Floor" type="StaticBody2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
+position = Vector2(640, 688)
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Visual" type="ColorRect" parent="Floor"]
+offset_left = 0.0
+offset_top = 656.0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.22, 0.24, 0.3, 1)
+
+[node name="Platform" type="StaticBody2D" parent="."]
+position = Vector2(480, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform"]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="ColorRect" parent="Platform"]
+offset_left = -110.0
+offset_top = -12.0
+offset_right = 110.0
+offset_bottom = 12.0
+color = Color(0.3, 0.32, 0.4, 1)
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 1240.0
+offset_bottom = 170.0
+text = "THE OTHER LIVES - Test Level (new player mechanics)
+Move: A / D or Arrows (walk 90, run 190 after ~0.25s hold)   Jump: Space / W / Up (press again mid-air = double jump)
+Attack: J or Left Click (chains 1 -> 2 -> 3 finisher)   Spin attack: Shift + Left Click (0.8s cooldown)
+Dash: Shift or K (0.18s, i-frames first 0.12s, 0.45s cooldown)   Crouch: S or Down
+Block: L or Right Click hold (max 1s, 1s cooldown)   Parry: block within 0.18s of a hit
+Transform (F): Arash - dormant in Chapter 1   Dummy: 700px right, HP 999, never dies   Platform: double-jump up to test jumps"

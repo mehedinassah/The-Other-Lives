@@ -1,32 +1,64 @@
 extends CharacterBody2D
 class_name Player
 
-# Stages 3 + 4 (Master Prompt) - Sword attacks, hit reactions, parry.
+# The Other Lives - samurai player controller (upgraded 2026-12-07 from the
+# user's "Godot Samurai Character Agent Prompt"). Built ON TOP of the
+# existing controller: jump/double jump, sword combat, block/parry, crouch,
+# Arash transformation, health/gold/checkpoints and the full level reset on
+# respawn are all preserved. What changed:
 #
-# Sword attacks (J / left click):
-#   - Horizontal slash: the basic swing. Damage 1.
-#   - Upward slash: hold W / Up + J on the ground. Damage 1, launches
-#     the enemy up into the air, so you can follow up.
-#   - Downward slash: J while falling in the air (hold S / Down in air
-#     also works). Damage 1, and if it hits you bounce up a little.
-#   - Heavy attack: the 3rd hit in a quick combo. Damage 2, big
-#     knockback, long stagger. No extra button - keep swinging.
-#   - Whiff: if a swing hits nothing, recovery is 0.25s longer.
-#     A missed attack leaves you open, so timing matters.
+# - Walk -> Run: hold a direction ~0.25s, walk (90) becomes run (190).
+# - DASH replaces the old dodge (Shift or K). 0.18s, 420 px/s, 0.45s
+#   cooldown, i-frames for the first 0.12s (no damage, replacing the old
+#   dodge half-damage rule), ghost-trail afterimages, dust, squash/stretch.
+#   D+Shift = dash forward, A+Shift = dash back (keeps facing the enemy).
+#   Dash can cancel into attack/spin in its first 60%. Air dash allowed.
+# - Light combo: attack_1 -> attack_2 -> attack_3 (the heavy finisher).
+#   Input buffering: a click during an attack is queued and fires at the
+#   cancel window (last ~35% of the swing). Combo window 0.45s after the
+#   final active frame; expires = reset to attack_1. Small forward lunge
+#   per hit (60 / 70 / 140). Hitbox is active ONLY during the active
+#   frames of each swing; each enemy is hit once per swing.
+# - Block (hold Right Click / L): shield materializes with a flicker,
+#   movement while blocking is 30% walk speed, no run, no attack.
+#   Perfect parry (hit within the first 0.18s of block_start) = 0 damage,
+#   flash, hit-stop, enemy staggered 1.5s. Normal block = damage reduced
+#   80% (fractional damage accumulates, so 5 blocked dmg-1 hits = 1 HP).
+#   take_hit(damage, from_direction) is the new entry point; the old
+#   take_damage(amount, from_direction) still works (it routes here).
+# - Spin attack (Shift + Left Click): 360 spinning slash, circular hitbox,
+#   re-hits every 0.15s, cooldown 0.8s, cloth whips. Spin wins over a
+#   normal attack while Shift is held.
+# - Cape + sash: verlet cloth (secondary_motion.gd), navy #1b2a52 with an
+#   orange #f0a030 edge. Sways in idle, streams out when running/dashing,
+#   whips on spin. Created in code; no new art files.
+# - Idle feels alive: 1px breathing bob + cloth sway with no input.
 #
-# Parry (Stage 4): press block (L / right click) just before an attack
-# lands - within 0.18s. A parry takes no damage, shows PARRY!, and
-# stuns the swordsman for 1.5s. Block too early and it is just a
-# normal block. Crouch ducks under slash / thrust (head height),
-# but NOT overhead (it comes down low) - block or dodge that one.
-# Jump dodges thrust / slash the same way.
+# Prompt numbers deliberately NOT adopted (see the report):
+# - Gravity 1500: NO. Kept 980 (Godot default). Jump -420 with gravity
+#   1500 only rises ~59px, which breaks the 108px platforms.
+# - "No jump": NO. Chapter 1 is a platformer; jump + double jump stay.
+# - Parry window 0.15s: NO. Kept the user-approved 0.18s.
+# - Damage scale (attack_1 = 10, finisher = 30): NO. This game uses
+#   dmg 1 per swing / dmg 2 for the heavy finisher (enemy HP 4, boss 24).
+#   The finisher keeps the 3x knockback, hit-stop and shake instead.
 #
-# Combat rules from before, still in force:
-# - Block: max 1 second per hold, then 1 second cooldown.
-# - Dodge: D+Shift right, A+Shift left, through enemies.
-#   Dodge before the attack: no damage. Dodge during a swing: half.
+# Animation TODO slots (no new art files were added; missing sets are
+# faked procedurally — see _play_anim):
+#   dash_forward: TODO 4-frame low lunge — now RUN frames + stretch.
+#   dash_back:    TODO 4-frame hop/slide — now DODGE texture + stretch.
+#   attack_3:     TODO 6-7 frame overhead slam — now ATTACK2 frames +
+#                 ground shockwave VFX + stronger hit-stop/shake.
+#   block_start / block_hold / block_end: TODO — now idle frame + shield
+#                 materialize/flicker/dissolve tweens.
+#   spin_attack:  TODO 6-8 frame 360 spin — now ATTACK2 frames + a 360
+#                 rotation tween + circular slash VFX.
+#   hurt: HURT_TEX (exists). idle/walk/run/attack_1/attack_2/jump/fall/
+#   crouch/dead all exist as hero frames.
 
-@export var speed: float = 220.0
+@export var walk_speed: float = 90.0
+@export var run_speed: float = 190.0
+@export var run_delay: float = 0.25
 @export var jump_velocity: float = -420.0
 @export var acceleration: float = 1400.0
 @export var friction: float = 1800.0
@@ -34,12 +66,17 @@ class_name Player
 @export var attack_duration: float = 0.15
 @export var heavy_cooldown: float = 0.6
 @export var heavy_duration: float = 0.25
-@export var dodge_speed: float = 580.0
-@export var dodge_duration: float = 0.25
-@export var dodge_cooldown: float = 0.8
+@export var dash_speed: float = 420.0
+@export var dash_time: float = 0.18
+@export var dash_cooldown: float = 0.45
+@export var dash_iframes: float = 0.12
+@export var spin_cooldown: float = 0.8
+@export var spin_duration: float = 0.3
+@export var combo_window: float = 0.45
 @export var block_max_time: float = 1.0
 @export var block_cooldown: float = 1.0
 @export var parry_window: float = 0.18
+@export var block_move_mult: float = 0.3
 @export var max_health: int = 5
 
 enum AttackType { HORIZONTAL, UPWARD, DOWNWARD, HEAVY }
@@ -96,25 +133,52 @@ const IDLE_TEX: Texture2D = preload("res://assets/sprites/hero/idle_1.png")
 const WALK_A_TEX: Texture2D = preload("res://assets/sprites/hero/walk_1.png")
 const WALK_B_TEX: Texture2D = preload("res://assets/sprites/hero/walk_4.png")
 const ATTACK_TEX: Texture2D = preload("res://assets/sprites/hero/attack1_3.png")
+# Combo data, mapped onto the existing sword system:
+#   attack_1 = 1st horizontal swing, attack_2 = 2nd horizontal swing,
+#   attack_3 = the heavy finisher (3rd hit). Upward/downward slashes are
+#   NOT part of the combo chain (air state / W+J picks them, as before).
+# Active frames are indices into the frame array actually played:
+#   attack_1/attack_2 use ATTACK1_FRAMES (4 frames) -> active [1, 2]
+#   attack_3 (heavy) uses ATTACK2_FRAMES (5 frames) -> active [2, 3]
+const COMBO_DATA := {
+	"attack_1": {"lunge": 60.0, "active": Vector2i(1, 2)},
+	"attack_2": {"lunge": 70.0, "active": Vector2i(1, 2)},
+	"attack_3": {"lunge": 140.0, "active": Vector2i(2, 3)},
+}
+const CAPE_COLOR := Color(0.106, 0.165, 0.322) # navy #1b2a52
+const CAPE_EDGE_COLOR := Color(0.941, 0.627, 0.188) # orange #f0a030
+const GHOST_COLOR := Color(0.3, 0.55, 1.0, 0.55)
+const SecondaryMotionScript: GDScript = preload("res://scripts/player/secondary_motion.gd")
 
 var health: int = 5
 var gold: int = 0
 var facing: float = 1.0
 var is_blocking: bool = false
-var is_dodging: bool = false
+var is_dashing: bool = false
+var is_spinning: bool = false
 var is_crouching: bool = false
 var is_dead: bool = false
 var _cooldown_timer: float = 0.0
 var _attack_timer: float = 0.0
+var _attack_elapsed: float = 0.0
+var _attack_duration_current: float = 0.0
 var _attack_type: int = AttackType.HORIZONTAL
 var _attack_damage: int = 1
 var _attack_hit: bool = false
+var _attack_queued: bool = false
+var _sword_was_active: bool = false
 var _combo_count: int = 0
 var _combo_timer: float = 0.0
-var _dodge_timer: float = 0.0
-var _dodge_cooldown_timer: float = 0.0
-var _dodge_direction: float = 1.0
-var _dodge_was_late: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+var _dash_direction: float = 1.0
+var _dash_forward: bool = true
+var _ghost_timer: float = 0.0
+var _spin_timer: float = 0.0
+var _spin_cooldown_timer: float = 0.0
+var _spin_rehit_timer: float = 0.0
+var _move_hold_timer: float = 0.0
+var _is_running: bool = false
 var _invuln_timer: float = 0.0
 var _flash_timer: float = 0.0
 var _block_timer: float = 1.0
@@ -122,9 +186,8 @@ var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
 var _parry_timer: float = 0.0
 var _parry_label_timer: float = 0.0
-var _half_damage_accum: float = 0.0
+var _block_damage_accum: float = 0.0
 var _anim_timer: float = 0.0
-var _walk_frame: bool = false
 var _anim_name: String = ""
 var _anim_frame: int = 0
 var _land_timer: float = 0.0
@@ -135,6 +198,17 @@ var _was_in_air: bool = false
 var _fall_velocity: float = 0.0
 var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
+var _squash_scale: Vector2 = Vector2.ONE
+var _squash_tween: Tween = null
+var _spin_tween: Tween = null
+# Code-created nodes (keeps the .tscn diff at zero — the Player subtree in
+# player.tscn / threshold.tscn is untouched).
+var _cape_anchor: Marker2D = null
+var _cape: Line2D = null
+var _cape_edge: Line2D = null
+var _sash_anchor: Marker2D = null
+var _sash: Line2D = null
+var _vfx_container: Node2D = null
 
 @onready var sprite: Sprite2D = $Visual
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -157,9 +231,57 @@ func _ready() -> void:
 	parry_label.text = ""
 	sword_area.body_entered.connect(_on_sword_body_entered)
 	_update_hp_label()
+	_build_secondary_nodes()
+
+func _build_secondary_nodes() -> void:
+	# Cape + sash (verlet cloth) and the VFX/ghost container, all created
+	# in code so player.tscn and threshold.tscn stay untouched.
+	_cape_anchor = Marker2D.new()
+	_cape_anchor.name = "CapeAnchor"
+	_cape_anchor.position = Vector2(-10, -42)
+	add_child(_cape_anchor)
+	_sash_anchor = Marker2D.new()
+	_sash_anchor.name = "SashAnchor"
+	_sash_anchor.position = Vector2(-4, -18)
+	add_child(_sash_anchor)
+	# Orange edge first (drawn behind the navy cape).
+	_cape_edge = Line2D.new()
+	_cape_edge.name = "CapeEdge"
+	_cape_edge.top_level = true
+	_cape_edge.default_color = CAPE_EDGE_COLOR
+	_cape_edge.width = 8.0
+	_cape_edge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_cape_edge)
+	_cape = Line2D.new()
+	_cape.name = "Cape"
+	_cape.set_script(SecondaryMotionScript)
+	_cape.top_level = true
+	_cape.default_color = CAPE_COLOR
+	_cape.width = 6.0
+	_cape.anchor_path = _cape_anchor.get_path()
+	_cape.segments = 8
+	_cape.segment_length = 3.0
+	_cape.edge_line = _cape_edge
+	add_child(_cape)
+	_sash = Line2D.new()
+	_sash.name = "Sash"
+	_sash.set_script(SecondaryMotionScript)
+	_sash.top_level = true
+	_sash.default_color = CAPE_EDGE_COLOR
+	_sash.width = 4.0
+	_sash.anchor_path = _sash_anchor.get_path()
+	_sash.segments = 5
+	_sash.segment_length = 3.0
+	_sash.wind_strength = 40.0
+	add_child(_sash)
+	# Ghost afterimages + code-drawn slash/shockwave VFX live here.
+	_vfx_container = Node2D.new()
+	_vfx_container.name = "GhostContainer"
+	_vfx_container.top_level = true
+	add_child(_vfx_container)
 
 func is_attacking() -> bool:
-	return _attack_timer > 0.0
+	return _attack_timer > 0.0 or is_spinning
 
 func _has_transformation() -> bool:
 	return transformation != null and transformation.has_method("is_transformed")
@@ -178,6 +300,14 @@ func _camera_shake(strength: float, duration: float) -> void:
 	var camera: Node = get_tree().get_first_node_in_group("camera")
 	if camera != null and camera.has_method("shake"):
 		camera.shake(strength, duration)
+
+# Hit-stop through the existing ImpactFX (guarded, proven). The prompt's
+# own _hit_stop awaited a timer in the player and could leave
+# Engine.time_scale stuck if the player was freed mid-freeze.
+func _do_hit_stop(duration: float) -> void:
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("hit_stop"):
+		fx.hit_stop(duration)
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
@@ -206,8 +336,10 @@ func _physics_process(delta: float) -> void:
 		_combo_timer -= delta
 		if _combo_timer <= 0.0:
 			_combo_count = 0
-	if _dodge_cooldown_timer > 0.0:
-		_dodge_cooldown_timer -= delta
+	if _dash_cooldown_timer > 0.0:
+		_dash_cooldown_timer -= delta
+	if _spin_cooldown_timer > 0.0:
+		_spin_cooldown_timer -= delta
 	if _block_cooldown_timer > 0.0:
 		_block_cooldown_timer -= delta
 	if _invuln_timer > 0.0:
@@ -231,7 +363,14 @@ func _physics_process(delta: float) -> void:
 		sprite.modulate = Color(1, 1, 1, fade_alpha)
 	if _attack_timer > 0.0:
 		_attack_timer -= delta
-		if _attack_timer <= 0.0:
+		_attack_elapsed += delta
+		# Buffered input: fire the queued swing as soon as the cancel
+		# window opens (the last ~35% of the current swing).
+		if _attack_queued and _attack_elapsed >= _attack_duration_current * 0.65:
+			_attack_queued = false
+			_end_attack()
+			_start_attack()
+		elif _attack_timer <= 0.0:
 			_end_attack()
 
 	# Phase 2 - transform (F). Costs Vessel energy, drains while
@@ -245,52 +384,80 @@ func _physics_process(delta: float) -> void:
 				_show_transform_fx(arash)
 	_update_vessel_label()
 
-	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dodging and not is_blocking
+	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dashing and not is_spinning and not is_blocking
 	_update_collision_shape()
 
 	# Block - hold L or right mouse, max 1 second. Pressing block starts
 	# the parry window: 0.18s during which a hit is a parry, not a block.
 	if Input.is_action_just_pressed("block"):
 		_parry_timer = parry_window
-	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dodging and not is_crouching and _block_cooldown_timer <= 0.0
+	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dashing and not is_spinning and not is_crouching and _block_cooldown_timer <= 0.0
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
+			_block_start_fx()
 		_block_timer -= delta
 		if _block_timer <= 0.0:
 			is_blocking = false
 			_block_timer = block_max_time
 			_block_cooldown_timer = block_cooldown
+			_block_end_fx()
 		else:
 			is_blocking = true
 	else:
 		is_blocking = false
 		if _was_blocking:
 			_block_timer = block_max_time
+			_block_end_fx()
 	_was_blocking = is_blocking
 	block_visual.visible = is_blocking
 	if is_blocking:
 		block_visual.position = Vector2(20.0 * facing, -24.0)
-		var remaining: float = clampf(_block_timer / block_max_time, 0.0, 1.0)
-		block_visual.modulate = Color(1, 1, 1, 0.4 + 0.6 * remaining)
+		# Subtle flicker while the shield is held.
+		var flicker: float = 0.75 + sin(Time.get_ticks_msec() * 0.02) * 0.1
+		block_visual.modulate = Color(1, 1, 1, flicker)
 
-	if Input.is_action_just_pressed("dodge") and _dodge_cooldown_timer <= 0.0 and is_on_floor() and not is_dodging and not is_blocking and not is_crouching:
-		is_dodging = true
-		_dodge_timer = dodge_duration
-		_dodge_cooldown_timer = dodge_cooldown
-		_dodge_direction = facing
-		var dodge_input: float = Input.get_axis("move_left", "move_right")
-		if dodge_input != 0.0:
-			_dodge_direction = 1.0 if dodge_input > 0.0 else -1.0
-		_dodge_was_late = _is_any_enemy_striking()
-		_set_enemies_passable(true)
+	# Spin attack (Shift + Left Click) has priority over a normal attack.
+	# It also wins right after a dash, while Shift is still held.
+	if Input.is_action_just_pressed("attack") and Input.is_action_pressed("dash") and _spin_cooldown_timer <= 0.0 and not is_blocking and not is_spinning:
+		_start_spin()
 
-	if is_dodging:
-		_dodge_timer -= delta
-		velocity.x = _dodge_direction * dodge_speed
-		if _dodge_timer <= 0.0:
-			is_dodging = false
+	# Dash cancel into a normal attack (first 60% of the dash). Shift
+	# still held = spin, handled above; this is the plain-click cancel.
+	if is_dashing and Input.is_action_just_pressed("attack") and _dash_timer > dash_time * 0.4 and _cooldown_timer <= 0.0 and not is_blocking and not is_spinning:
+		is_dashing = false
+		_set_enemies_passable(false)
+		_start_attack()
+
+	# Dash (Shift or K). Not while blocking. Cancels out of an attack
+	# only inside the cancel window; otherwise the dash press is dropped.
+	if Input.is_action_just_pressed("dash") and _dash_cooldown_timer <= 0.0 and not is_dashing and not is_spinning and not is_blocking and not is_crouching:
+		if not is_attacking() or _in_cancel_window():
+			_start_dash()
+
+	if is_dashing:
+		_dash_timer -= delta
+		var dash_t: float = clampf(1.0 - (_dash_timer / dash_time), 0.0, 1.0)
+		velocity.x = _dash_direction * dash_speed * (1.0 - dash_t * dash_t * 0.6)
+		_ghost_timer -= delta
+		if _ghost_timer <= 0.0:
+			_ghost_timer = 0.03
+			_spawn_ghost()
+		if _dash_timer <= 0.0:
+			is_dashing = false
+			velocity.x *= 0.3
+			_squash(Vector2(0.85, 1.15), 0.1)
 			_set_enemies_passable(false)
+	elif is_spinning:
+		_spin_timer -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
+		_spin_rehit_timer += delta
+		if _spin_rehit_timer >= 0.15:
+			_spin_rehit_timer = 0.0
+			_hit_bodies.clear() # allow the spin to re-hit
+			_spin_recheck_overlaps()
+		if _spin_timer <= 0.0:
+			_end_spin()
 	else:
 		if Input.is_action_just_pressed("jump") and not is_blocking and not is_crouching:
 			if is_on_floor():
@@ -308,22 +475,38 @@ func _physics_process(delta: float) -> void:
 				if dj_sfx != null and dj_sfx.has_method("play_jump"):
 					dj_sfx.play_jump()
 		var direction: float = Input.get_axis("move_left", "move_right")
-		if is_blocking or is_crouching:
+		if is_blocking:
+			# Blocking: slow shuffle at 30% walk speed, no run, no attack.
+			velocity.x = move_toward(velocity.x, direction * walk_speed * block_move_mult, acceleration * delta)
+			if direction != 0.0:
+				facing = 1.0 if direction > 0.0 else -1.0
+		elif is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
-			var move_speed: float = speed
+			# Walk -> Run: hold a direction ~0.25s to start running.
+			_move_hold_timer += delta
+			_is_running = _move_hold_timer >= run_delay
+			var move_speed: float = run_speed if _is_running else walk_speed
 			if _is_transformed():
 				move_speed = transformation.current_identity.speed
 			velocity.x = move_toward(velocity.x, direction * move_speed, acceleration * delta)
 			facing = 1.0 if direction > 0.0 else -1.0
-			sprite.scale.x = facing
 		else:
+			_move_hold_timer = 0.0
+			_is_running = false
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
-		if Input.is_action_just_pressed("attack") and _cooldown_timer <= 0.0 and not is_blocking and not is_crouching:
+		if Input.is_action_just_pressed("attack") and not is_blocking and not is_crouching:
 			if _is_transformed():
-				_fire_identity_attack()
-			else:
+				if _cooldown_timer <= 0.0:
+					_fire_identity_attack()
+			elif is_attacking():
+				# Click during a swing: buffer it (fires at the cancel
+				# window) instead of dropping it. This must NOT require
+				# the cooldown — the cooldown outlasts the swing, so
+				# gating on it would eat every buffered click.
+				_attack_queued = true
+			elif _cooldown_timer <= 0.0:
 				_start_attack()
 
 	_was_in_air = not was_on_floor
@@ -331,9 +514,20 @@ func _physics_process(delta: float) -> void:
 
 	if _was_in_air and is_on_floor():
 		_land_timer = 0.14 if _fall_velocity > 350.0 else 0.08
+		_squash(Vector2(1.15, 0.85), 0.14)
 		_fall_velocity = 0.0
 
+	_sync_cloth_anchors()
 	_update_animation(delta)
+
+func _sync_cloth_anchors() -> void:
+	# The cape/sash anchors live on the player's back; they must flip
+	# with facing. Guarded — the nodes are created in _ready, but the
+	# player can exist in a test without them.
+	if _cape_anchor != null:
+		_cape_anchor.position.x = -10.0 * facing
+	if _sash_anchor != null:
+		_sash_anchor.position.x = -4.0 * facing
 
 func _update_collision_shape() -> void:
 	collision_shape.disabled = is_crouching
@@ -364,21 +558,56 @@ func _play_frames(frames: Array, frame_time: float, delta: float, anim_name: Str
 	if _anim_timer <= 0.0:
 		_anim_timer = frame_time
 		_anim_frame = (_anim_frame + 1) % frames.size()
+		# The frame changed: update the sword's active window (attacks
+		# only hit during their active frames, not the whole swing).
+		if _anim_name == "attack1" or _anim_name == "attack2":
+			_update_sword_active()
 	sprite.texture = frames[_anim_frame]
 
+func _update_sword_active() -> void:
+	# Hitbox on only while the current frame is inside the attack's
+	# active window. Fires the slash VFX once, on the first active frame.
+	if _attack_timer <= 0.0:
+		return
+	var key: String = "attack_3" if _attack_type == AttackType.HEAVY else ("attack_2" if _combo_count == 2 else "attack_1")
+	var active: Vector2i = COMBO_DATA[key]["active"]
+	var in_window: bool = _anim_frame >= active.x and _anim_frame <= active.y
+	sword_area.monitoring = in_window
+	if in_window and not _sword_was_active:
+		_play_slash_vfx()
+	_sword_was_active = in_window
+
+func _in_cancel_window() -> bool:
+	return _attack_timer > 0.0 and _attack_elapsed >= _attack_duration_current * 0.65
+
 func _update_animation(delta: float) -> void:
-	sprite.position = Vector2(0, -24)
+	var bob: float = 0.0
+	if not is_dead and is_on_floor() and absf(velocity.x) <= 20.0 and not is_blocking and not is_crouching and not is_dashing and not is_spinning and _attack_timer <= 0.0:
+		# Idle: 1px breathing bob so he never looks fully static.
+		bob = round(sin(Time.get_ticks_msec() * 0.003) * 0.6)
+	sprite.position = Vector2(0, -24 + bob)
 	if is_dead:
 		sprite.texture = DEAD_TEX
 		sprite.position = Vector2(0, -12)
+		sprite.scale = Vector2(facing, 1.0) * _squash_scale
 		return
 	if _land_timer > 0.0:
-		sprite.scale = Vector2(facing * 1.15, 0.85)
+		sprite.scale = Vector2(facing, 1.0) * _squash_scale
 		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_TEX
 		return
-	sprite.scale = Vector2(facing, 1.0)
-	if is_dodging:
-		_play_frames(RUN_FRAMES, 0.05, delta, "dodge")
+	sprite.scale = Vector2(facing, 1.0) * _squash_scale
+	# Run lean: a slight forward tilt while running (not during a spin,
+	# where the rotation tween owns the sprite).
+	if not is_spinning:
+		sprite.rotation = 0.06 * facing if _is_running and is_on_floor() else 0.0
+	if is_dashing:
+		if _dash_forward:
+			_play_frames(RUN_FRAMES, 0.05, delta, "dash_forward")
+		else:
+			sprite.texture = DODGE_TEX
+			_anim_name = "dash_back"
+	elif is_spinning:
+		_play_frames(ATTACK2_FRAMES, 0.055, delta, "spin_attack")
 	elif _attack_timer > 0.0:
 		if _is_transformed():
 			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
@@ -395,10 +624,10 @@ func _update_animation(delta: float) -> void:
 	elif not is_on_floor():
 		sprite.texture = JUMP_TEX if velocity.y < 0.0 else FALL_TEX
 	elif absf(velocity.x) > 20.0:
-		if _is_transformed():
-			_play_frames(WALK_FRAMES, 0.1, delta, "walk")
+		if _is_running:
+			_play_frames(RUN_FRAMES, 0.07, delta, "run")
 		else:
-			_play_frames(WALK_FRAMES, 0.1, delta, "walk")
+			_play_frames(WALK_FRAMES, 0.11, delta, "walk")
 	else:
 		_play_frames(IDLE_FRAMES, 0.18, delta, "idle")
 
@@ -437,6 +666,8 @@ func _fire_identity_attack() -> void:
 		return
 	_cooldown_timer = identity.attack_cooldown
 	_attack_timer = attack_duration
+	_attack_duration_current = attack_duration
+	_attack_elapsed = 0.0
 	_attack_type = AttackType.HORIZONTAL
 	var bolt: Area2D = identity.projectile_scene.instantiate()
 	bolt.global_position = global_position + Vector2(28.0 * facing, -24.0)
@@ -451,6 +682,52 @@ func _fire_identity_attack() -> void:
 	if sfx != null and sfx.has_method("play_swing"):
 		sfx.play_swing()
 
+# ---------------- Dash ----------------
+func _start_dash() -> void:
+	# D+Shift (direction = facing) = dash forward; A+Shift (direction
+	# opposite facing) = dash back, keeping facing toward the enemy.
+	# No direction held = dash forward.
+	var input_dir: float = Input.get_axis("move_left", "move_right")
+	_dash_forward = true
+	_dash_direction = facing
+	if input_dir != 0.0:
+		_dash_direction = 1.0 if input_dir > 0.0 else -1.0
+		_dash_forward = int(sign(input_dir)) == int(facing)
+	is_dashing = true
+	_dash_timer = dash_time
+	_dash_cooldown_timer = dash_cooldown
+	_invuln_timer = dash_iframes
+	_ghost_timer = 0.0
+	_attack_queued = false
+	_squash(Vector2(1.35, 0.75), 0.12)
+	_set_enemies_passable(true)
+	_spawn_dust()
+	if _cape != null and _cape.has_method("impulse"):
+		_cape.impulse(Vector2(-_dash_direction * dash_speed * 0.02, -2))
+	if _sash != null and _sash.has_method("impulse"):
+		_sash.impulse(Vector2(-_dash_direction * dash_speed * 0.01, -1))
+
+func _spawn_dust() -> void:
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(global_position + Vector2(0, -4), Color(0.6, 0.6, 0.65, 1), 6, 120)
+
+func _spawn_ghost() -> void:
+	# Fading blue silhouette of the current frame (dash afterimage).
+	if _vfx_container == null or sprite.texture == null:
+		return
+	var g := Sprite2D.new()
+	g.texture = sprite.texture
+	g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	g.global_position = sprite.global_position
+	g.scale = sprite.scale
+	g.modulate = GHOST_COLOR
+	_vfx_container.add_child(g)
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(g.queue_free)
+
+# ---------------- Attacks ----------------
 func _start_attack() -> void:
 	# Combo: hits within 0.5s of each other count up. The 3rd is heavy.
 	if _combo_timer > 0.0:
@@ -459,7 +736,17 @@ func _start_attack() -> void:
 		_combo_count = 1
 	_combo_timer = 0.5
 	_attack_hit = false
+	_attack_queued = false
+	_attack_elapsed = 0.0
+	_sword_was_active = false
 	_hit_bodies.clear()
+	# Force the animation frame back to 0 for every swing. _play_frames
+	# only resets the frame when the anim NAME changes, and attack_1 /
+	# attack_2 share the name "attack1" — without this, swing 2 starts
+	# mid-cycle (frame 2), the active window [1,2] never recurs before
+	# the buffered chain fires swing 3, and the middle hit always whiffs.
+	_anim_name = ""
+	_anim_frame = 0
 
 	# Choose the attack type.
 	if _combo_count >= 3:
@@ -467,15 +754,18 @@ func _start_attack() -> void:
 		_attack_damage = 2
 		_cooldown_timer = heavy_cooldown
 		_attack_timer = heavy_duration
+		_attack_duration_current = heavy_duration
 		sword_area.position = Vector2(32.0 * facing, -24.0)
 		sword_visual.rotation_degrees = 0.0
 		sword_visual.scale = Vector2(facing * 1.3, 1.3)
+		velocity.x = 140.0 * facing # finisher lunge
 	elif not is_on_floor() and velocity.y < 0.0:
 		# Rising in the air: upward slash, sword pointing up.
 		_attack_type = AttackType.UPWARD
 		_attack_damage = 1
 		_cooldown_timer = attack_cooldown + 0.05
 		_attack_timer = attack_duration
+		_attack_duration_current = attack_duration
 		sword_area.position = Vector2(10.0 * facing, -52.0)
 		sword_visual.rotation_degrees = -90.0 * facing
 		sword_visual.scale = Vector2(facing, 1.0)
@@ -485,6 +775,7 @@ func _start_attack() -> void:
 		_attack_damage = 1
 		_cooldown_timer = attack_cooldown + 0.05
 		_attack_timer = attack_duration
+		_attack_duration_current = attack_duration
 		sword_area.position = Vector2(20.0 * facing, 8.0)
 		sword_visual.rotation_degrees = 90.0 * facing
 		sword_visual.scale = Vector2(facing, 1.0)
@@ -494,6 +785,7 @@ func _start_attack() -> void:
 		_attack_damage = 1
 		_cooldown_timer = attack_cooldown + 0.05
 		_attack_timer = attack_duration
+		_attack_duration_current = attack_duration
 		sword_area.position = Vector2(10.0 * facing, -52.0)
 		sword_visual.rotation_degrees = -90.0 * facing
 		sword_visual.scale = Vector2(facing, 1.0)
@@ -502,12 +794,17 @@ func _start_attack() -> void:
 		_attack_damage = 1
 		_cooldown_timer = attack_cooldown
 		_attack_timer = attack_duration
+		_attack_duration_current = attack_duration
 		sword_area.position = Vector2(28.0 * facing, -24.0)
 		sword_visual.rotation_degrees = 0.0
 		sword_visual.scale = Vector2(facing, 1.0)
+		velocity.x = (60.0 if _combo_count == 1 else 70.0) * facing # lunge
 
-	sword_area.monitoring = true
+	# The sword is NOT live yet — _update_sword_active() turns it on
+	# only during the active frames of the swing.
+	sword_area.monitoring = false
 	sword_visual.visible = true
+	_squash(Vector2(1.15, 0.9), 0.08)
 	var sfx: Node = _sfx()
 	if sfx != null and sfx.has_method("play_swing"):
 		sfx.play_swing()
@@ -520,6 +817,11 @@ func _end_attack() -> void:
 	# Whiff: a swing that hit nothing leaves you open a little longer.
 	if not _attack_hit:
 		_cooldown_timer = maxf(_cooldown_timer, 0.25)
+	# Buffered input: a click queued during this swing chains at once.
+	# (Not while dead — _die() also calls _end_attack.)
+	if _attack_queued and not is_dead:
+		_attack_queued = false
+		_start_attack()
 
 func _on_sword_body_entered(body: Node2D) -> void:
 	if body in _hit_bodies:
@@ -528,6 +830,16 @@ func _on_sword_body_entered(body: Node2D) -> void:
 		return
 	_hit_bodies.append(body)
 	_attack_hit = true
+	if is_spinning:
+		# Spin: dmg 1, knockback 200, light hit-stop/shake. Re-hits
+		# every 0.15s because _hit_bodies is cleared on a timer.
+		var sfx: Node = _sfx()
+		if sfx != null and sfx.has_method("play_hit"):
+			sfx.play_hit()
+		_camera_shake(4.0, 0.12)
+		_do_hit_stop(0.03)
+		body.take_damage(1, facing, false, false)
+		return
 	var heavy: bool = _attack_type == AttackType.HEAVY
 	var launch: bool = _attack_type == AttackType.UPWARD
 	# Stage 5: sparks, hit-stop, sound, shake at the hit point.
@@ -536,15 +848,16 @@ func _on_sword_body_entered(body: Node2D) -> void:
 		if heavy:
 			fx.burst(body.global_position + Vector2(0, -24), Color(1, 0.85, 0.2, 1), 16, 260.0)
 			fx.hit_stop(0.2)
+			_spawn_shockwave(global_position + Vector2(28.0 * facing, -4))
 		else:
 			fx.burst(body.global_position + Vector2(0, -24), Color(1, 1, 1, 1), 10, 180.0)
 			fx.hit_stop(0.08)
-	var sfx: Node = _sfx()
-	if sfx != null:
-		if heavy and sfx.has_method("play_heavy"):
-			sfx.play_heavy()
-		elif sfx.has_method("play_hit"):
-			sfx.play_hit()
+	var sfx2: Node = _sfx()
+	if sfx2 != null:
+		if heavy and sfx2.has_method("play_heavy"):
+			sfx2.play_heavy()
+		elif sfx2.has_method("play_hit"):
+			sfx2.play_hit()
 	_camera_shake(12.0 if heavy else 6.0, 0.25 if heavy else 0.15)
 	# take_damage(amount, from_direction, heavy, launch) on the enemy.
 	# Other bodies (if any) just get the basic two arguments.
@@ -554,35 +867,125 @@ func _on_sword_body_entered(body: Node2D) -> void:
 	if _attack_type == AttackType.DOWNWARD:
 		velocity.y = -200.0
 
+# ---------------- Spin ----------------
+func _start_spin() -> void:
+	# A spin interrupts a dash (Shift+Click during a dash spins).
+	is_dashing = false
+	_set_enemies_passable(false)
+	# Cancel any in-progress sword swing: if its _attack_timer were left
+	# running, _end_attack() would fire mid-spin and switch the spin's
+	# hitbox off (sword_area.monitoring = false).
+	_attack_timer = 0.0
+	_attack_elapsed = 0.0
+	is_spinning = true
+	_spin_timer = spin_duration
+	_spin_cooldown_timer = spin_cooldown
+	_spin_rehit_timer = 0.0
+	_hit_bodies.clear()
+	_attack_queued = false
+	velocity.x = 110.0 * facing
+	# Circular hitbox: the sword area recentres on the player and grows.
+	sword_area.position = Vector2(0, -24)
+	sword_area.scale = Vector2(2.2, 2.2)
+	sword_area.monitoring = true
+	sword_visual.visible = true
+	_squash(Vector2(0.9, 1.1), 0.1)
+	_camera_shake(2.0, 0.2)
+	_spawn_arc_vfx(global_position + Vector2(0, -24), 44.0, Color(0.75, 0.9, 1.0, 0.9))
+	if _cape != null and _cape.has_method("impulse"):
+		_cape.impulse(Vector2(facing * -6, -3))
+	if _sash != null and _sash.has_method("impulse"):
+		_sash.impulse(Vector2(facing * -6, -3))
+	# 360 spin of the sprite (faked — no spin frames exist yet).
+	# TODO(artist): real spin_attack frames, then drop this tween.
+	if _spin_tween != null and _spin_tween.is_valid():
+		_spin_tween.kill()
+	sprite.rotation = 0.0
+	_spin_tween = create_tween()
+	_spin_tween.tween_property(sprite, "rotation", TAU * facing, spin_duration).set_trans(Tween.TRANS_LINEAR)
+
+func _end_spin() -> void:
+	is_spinning = false
+	if _spin_tween != null and _spin_tween.is_valid():
+		_spin_tween.kill()
+	sprite.rotation = 0.0
+	sword_area.monitoring = false
+	sword_visual.visible = false
+	sword_area.position = Vector2(28.0 * facing, -24.0)
+	sword_area.scale = Vector2.ONE
+	sword_visual.rotation_degrees = 0.0
+	sword_visual.scale = Vector2(facing, 1.0)
+
+func _spin_recheck_overlaps() -> void:
+	# body_entered only fires when a body ENTERS the area. A body that
+	# stays overlapped (e.g. the dummy standing in the spin) never
+	# re-triggers it, so clearing _hit_bodies alone cannot re-hit.
+	# Re-check the overlaps directly on each re-hit tick instead.
+	# (Guard: get_overlapping_bodies() errors if monitoring is off.)
+	if not sword_area.monitoring:
+		return
+	for body in sword_area.get_overlapping_bodies():
+		if body is Node2D and body.has_method("take_damage"):
+			_on_sword_body_entered(body)
+
+# ---------------- Block visuals ----------------
+func _block_start_fx() -> void:
+	# Shield materializes: scale up from 0.6 + fade in (block_start fake).
+	block_visual.scale = Vector2(0.6, 0.6)
+	block_visual.modulate = Color(1, 1, 1, 0.0)
+	var tw := create_tween()
+	tw.tween_property(block_visual, "scale", Vector2.ONE, 0.12)
+	tw.parallel().tween_property(block_visual, "modulate:a", 0.85, 0.12)
+
+func _block_end_fx() -> void:
+	# Shield dissolves (block_end fake).
+	var tw := create_tween()
+	tw.tween_property(block_visual, "modulate:a", 0.0, 0.1)
+
+# ---------------- Taking damage ----------------
 func take_damage(amount: int, from_direction: float) -> void:
+	# Kept for every caller (enemies, hazards, projectiles): routes into
+	# the prompt's take_hit, which owns block / parry / i-frames / hurt.
+	take_hit(amount, from_direction)
+
+func take_hit(damage: int, from_direction: float) -> void:
 	if is_dead:
 		return
+	# I-frames: dash (first 0.12s) and the post-respawn grace period.
 	if _invuln_timer > 0.0:
 		return
-	# Parry: block pressed within 0.18s of the hit, facing the attacker.
-	# No damage, PARRY! shows, and the attacker is stunned for 1.5s.
+	# Perfect parry: block pressed within 0.18s of the hit, facing the
+	# attacker. No damage, PARRY! shows, attacker stunned for 1.5s.
 	if is_blocking and _parry_timer > 0.0 and facing == -from_direction:
 		parry_label.text = "PARRY!"
 		_parry_label_timer = 0.6
 		sprite.modulate = Color(1, 0.9, 0.3, 1)
 		_flash_timer = 0.15
 		var fx: Node = _fx()
-		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
+		if fx != null and fx.has_method("burst"):
 			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(1, 0.85, 0.2, 1), 18, 280.0)
-			fx.hit_stop(0.2)
+		_do_hit_stop(0.08)
 		var sfx: Node = _sfx()
 		if sfx != null and sfx.has_method("play_parry"):
 			sfx.play_parry()
-		_camera_shake(12.0, 0.25)
+		_camera_shake(2.0, 0.12)
 		_stun_nearest_enemy(1.5)
 		return
-	if is_dodging:
-		if not _dodge_was_late:
-			return
-		_half_damage_accum += float(amount) * 0.5
-		if _half_damage_accum >= 1.0:
-			var lost: int = int(_half_damage_accum)
-			_half_damage_accum -= float(lost)
+	# Normal block: damage reduced 80%, small pushback, shield flash.
+	# Fractional damage accumulates (5 blocked dmg-1 hits = 1 HP lost).
+	if is_blocking and facing == -from_direction:
+		_block_damage_accum += float(damage) * 0.2
+		velocity.x = from_direction * 120.0
+		var fx2: Node = _fx()
+		if fx2 != null and fx2.has_method("burst"):
+			fx2.burst(global_position + Vector2(20.0 * facing, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
+		_do_hit_stop(0.04)
+		var sfx2: Node = _sfx()
+		if sfx2 != null and sfx2.has_method("play_block"):
+			sfx2.play_block()
+		if _block_damage_accum >= 1.0:
+			var lost: int = int(_block_damage_accum)
+			_block_damage_accum -= float(lost)
 			health -= lost
 			_update_hp_label()
 			sprite.modulate = Color(1, 0.4, 0.4, 1)
@@ -590,28 +993,18 @@ func take_damage(amount: int, from_direction: float) -> void:
 			if health <= 0:
 				_die()
 		return
-	if is_blocking and facing == -from_direction:
-		velocity.x = from_direction * 120.0
-		var fx: Node = _fx()
-		if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
-			fx.burst(global_position + Vector2(20.0 * facing, -24), Color(0.5, 0.8, 1, 1), 8, 150.0)
-			fx.hit_stop(0.05)
-		var sfx: Node = _sfx()
-		if sfx != null and sfx.has_method("play_block"):
-			sfx.play_block()
-		return
-	health -= amount
+	health -= damage
 	_update_hp_label()
 	sprite.modulate = Color(1, 0.4, 0.4, 1)
 	_flash_timer = 0.15
 	velocity.x = from_direction * 220.0
-	var fx: Node = _fx()
-	if fx != null and fx.has_method("burst") and fx.has_method("hit_stop"):
-		fx.burst(global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
-		fx.hit_stop(0.08)
-	var sfx: Node = _sfx()
-	if sfx != null and sfx.has_method("play_hurt"):
-		sfx.play_hurt()
+	var fx3: Node = _fx()
+	if fx3 != null and fx3.has_method("burst"):
+		fx3.burst(global_position + Vector2(0, -24), Color(1, 0.3, 0.3, 1), 10, 180.0)
+	_do_hit_stop(0.08)
+	var sfx3: Node = _sfx()
+	if sfx3 != null and sfx3.has_method("play_hurt"):
+		sfx3.play_hurt()
 	_camera_shake(6.0, 0.2)
 	if health <= 0:
 		_die()
@@ -634,10 +1027,14 @@ func _die() -> void:
 	if _has_transformation():
 		transformation.revert()
 	_death_timer = 0.8
-	is_dodging = false
+	is_dashing = false
+	is_spinning = false
 	is_blocking = false
 	_set_enemies_passable(false)
 	_end_attack()
+	_end_spin()
+	_squash_scale = Vector2.ONE
+	sprite.rotation = 0.0
 	velocity = Vector2.ZERO
 	sprite.texture = DEAD_TEX
 	sprite.position = Vector2(0, -12)
@@ -653,13 +1050,15 @@ func add_gold(amount: int) -> void:
 
 func _respawn() -> void:
 	health = max_health
-	_half_damage_accum = 0.0
+	_block_damage_accum = 0.0
 	_combo_count = 0
 	_combo_timer = 0.0
+	_attack_queued = false
 	is_dead = false
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
-	is_dodging = false
+	is_dashing = false
+	is_spinning = false
 	is_blocking = false
 	is_crouching = false
 	_set_enemies_passable(false)
@@ -684,10 +1083,16 @@ func _respawn() -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	_attack_timer = 0.0
+	_attack_elapsed = 0.0
 	_end_attack()
+	_end_spin()
 	_invuln_timer = 1.0
 	_land_timer = 0.0
 	_jumps_used = 0
+	_move_hold_timer = 0.0
+	_is_running = false
+	_squash_scale = Vector2.ONE
+	sprite.rotation = 0.0
 	parry_label.text = ""
 	if _has_transformation():
 		transformation.revert()
@@ -706,9 +1111,76 @@ func _respawn() -> void:
 	var cp: Node = get_tree().get_first_node_in_group("checkpoint")
 	if cp != null and cp.has_method("flare"):
 		cp.flare()
+	# Re-pin the cloth to the anchor so it does not streak across the map.
+	if _cape != null and _cape.has_method("reset_to_anchor"):
+		_cape.reset_to_anchor()
+	if _sash != null and _sash.has_method("reset_to_anchor"):
+		_sash.reset_to_anchor()
 	_update_collision_shape()
 	_update_hp_label()
 	hp_label.text = "HP: %d" % health
 
 func _update_hp_label() -> void:
 	hp_label.text = "HP: %d" % health
+
+# ---------------- Juice helpers ----------------
+func _squash(s: Vector2, t: float) -> void:
+	# Squash & stretch via a multiplier (not by writing sprite.scale
+	# directly — _update_animation owns sprite.scale every frame and
+	# would fight a tween on it).
+	_squash_scale = s
+	if _squash_tween != null and _squash_tween.is_valid():
+		_squash_tween.kill()
+	_squash_tween = create_tween()
+	_squash_tween.tween_property(self, "_squash_scale", Vector2.ONE, t).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _play_slash_vfx() -> void:
+	# Crescent slash arc in front of the player (white-blue, code-drawn).
+	_spawn_arc_vfx(global_position + Vector2(26.0 * facing, -24), 30.0, Color(0.85, 0.95, 1.0, 0.9), 2.4)
+
+func _spawn_arc_vfx(center: Vector2, radius: float, color: Color, arc: float = TAU) -> void:
+	# Code-drawn arc (slash / spin circle). No image file.
+	if _vfx_container == null:
+		return
+	var line := Line2D.new()
+	line.top_level = true
+	line.width = 3.0
+	line.default_color = color
+	line.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var pts := PackedVector2Array()
+	var steps := 18
+	var base_angle: float = 0.0 if facing > 0.0 else PI
+	for i in range(steps + 1):
+		var a: float = base_angle - arc / 2.0 + arc * float(i) / steps
+		pts.append(center + Vector2(cos(a), sin(a)) * radius)
+	line.points = pts
+	_vfx_container.add_child(line)
+	var tw := line.create_tween()
+	tw.tween_property(line, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(line.queue_free)
+
+func _spawn_shockwave(pos: Vector2) -> void:
+	# Ground shockwave for the attack_3 finisher: an expanding ring.
+	if _vfx_container == null:
+		return
+	var ring := Line2D.new()
+	ring.top_level = true
+	ring.width = 3.0
+	ring.default_color = Color(1.0, 0.85, 0.3, 0.9)
+	ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var pts := PackedVector2Array()
+	var steps := 24
+	for i in range(steps + 1):
+		var a: float = TAU * float(i) / steps
+		pts.append(Vector2(cos(a), sin(a)) * 64.0)
+	ring.points = pts
+	ring.global_position = pos
+	ring.scale = Vector2(0.15, 0.15)
+	_vfx_container.add_child(ring)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2.ONE, 0.3)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(ring.queue_free)
+	var fx: Node = _fx()
+	if fx != null and fx.has_method("burst"):
+		fx.burst(pos, Color(1.0, 0.85, 0.3, 1), 12, 220)
