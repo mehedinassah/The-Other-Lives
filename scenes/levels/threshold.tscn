@@ -887,6 +887,189 @@ scale = Vector2(2, 2)
 texture_filter = 0
 texture = ExtResource("25_statue")
 
+[node name="WallTorchZB4" type="Sprite2D" parent="."]
+position = Vector2(12900, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+[node name="WallFlameZB4" type="Node2D" parent="."]
+position = Vector2(12897, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="BannerZB5" type="Sprite2D" parent="."]
+position = Vector2(14700, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+[node name="WallTorchZB5" type="Sprite2D" parent="."]
+position = Vector2(15200, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+[node name="WallFlameZB5" type="Node2D" parent="."]
+position = Vector2(15197, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="WindowZB3" type="Sprite2D" parent="."]
+position = Vector2(17000, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("23_window")
+[node name="WallTorchZB6" type="Sprite2D" parent="."]
+position = Vector2(20800, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+[node name="WallFlameZB6" type="Node2D" parent="."]
+position = Vector2(20797, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="CandelabraZB5" type="Sprite2D" parent="."]
+position = Vector2(21400, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+[node name="CandleFlameZB5a" type="Node2D" parent="."]
+position = Vector2(21388, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="CandleFlameZB5b" type="Node2D" parent="."]
+position = Vector2(21400, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="CandleFlameZB5c" type="Node2D" parent="."]
+position = Vector2(21412, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="WallTorchZB7" type="Sprite2D" parent="."]
+position = Vector2(22100, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+[node name="WallFlameZB7" type="Node2D" parent="."]
+position = Vector2(22097, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="CandelabraZB6" type="Sprite2D" parent="."]
+position = Vector2(22400, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+[node name="CandleFlameZB6a" type="Node2D" parent="."]
+position = Vector2(22388, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="CandleFlameZB6b" type="Node2D" parent="."]
+position = Vector2(22400, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="CandleFlameZB6c" type="Node2D" parent="."]
+position = Vector2(22412, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+[node name="WallTorchZB8" type="Sprite2D" parent="."]
+position = Vector2(27300, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+[node name="WallFlameZB8" type="Node2D" parent="."]
+position = Vector2(27297, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="WallTorchZB9" type="Sprite2D" parent="."]
+position = Vector2(28500, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+[node name="WallFlameZB9" type="Node2D" parent="."]
+position = Vector2(28497, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="BannerZC6" type="Sprite2D" parent="."]
+position = Vector2(35400, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+[node name="WallTorchZC10" type="Sprite2D" parent="."]
+position = Vector2(36200, 176)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+[node name="WallFlameZC10" type="Node2D" parent="."]
+position = Vector2(36197, 175)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="WallTorchZC11" type="Sprite2D" parent="."]
+position = Vector2(36900, 106)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+[node name="WallFlameZC11" type="Node2D" parent="."]
+position = Vector2(36897, 105)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="WallTorchZC12" type="Sprite2D" parent="."]
+position = Vector2(38900, 106)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+[node name="WallFlameZC12" type="Node2D" parent="."]
+position = Vector2(38897, 105)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+[node name="BannerZC7" type="Sprite2D" parent="."]
+position = Vector2(40500, 94)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+[node name="BannerZC8" type="Sprite2D" parent="."]
+position = Vector2(42700, 94)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(160, 500)
 

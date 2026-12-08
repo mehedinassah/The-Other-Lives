@@ -15,7 +15,8 @@ class_name Flyer
 #   DROP   - release an egg, then...
 #   RECOVER- rise slowly for ~1.5s back to patrol height.
 #   STAGGER- hit by the sword: brief recoil.
-#   DEFEATED- falls to the floor, respawns after respawn_time.
+#   DEFEATED- falls to the floor, stays dead until the player respawns
+#            at a checkpoint (reset_to_spawn() revives it).
 #
 # Vulnerability: HP 3. The dip brings it low enough for a jump +
 # upward slash to connect. Chapter 1 is sword-only (no Arash), so
