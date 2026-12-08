@@ -1,4 +1,4 @@
-[gd_scene load_steps=122 format=3]
+[gd_scene load_steps=128 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -74,6 +74,10 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall_tall.png" id="81_walltall"]
 [ext_resource type="Script" path="res://scripts/levels/parallax_vertical.gd" id="82_parallaxv"]
 
+[ext_resource type="PackedScene" path="res://scenes/traversal/climbable.tscn" id="82_climbable"]
+
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/tower_stone_tall.png" id="83_towertall"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
 
@@ -97,7 +101,7 @@ size = Vector2(1680, 64)
 size = Vector2(2260, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_3"]
-size = Vector2(2400, 64)
+size = Vector2(1920, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_4"]
 size = Vector2(1880, 64)
@@ -252,6 +256,18 @@ size = Vector2(64, 368)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gateTrigger"]
 size = Vector2(96, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tower_roof"]
+size = Vector2(600, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chamber_wall"]
+size = Vector2(64, 192)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chamber_roof"]
+size = Vector2(300, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_drain_floor"]
+size = Vector2(600, 64)
 
 [node name="Threshold" type="Node2D"]
 
@@ -1656,14 +1672,14 @@ texture_filter = 0
 texture = ExtResource("29_ground")
 
 [node name="FloorZ3" type="StaticBody2D" parent="."]
-position = Vector2(8920.0, 688)
+position = Vector2(9160.0, 688)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FloorZ3"]
 shape = SubResource("RectangleShape2D_floor_3")
 
 [node name="Visual" type="Sprite2D" parent="FloorZ3"]
 region_enabled = true
-region_rect = Rect2(40, 0, 2400, 64)
+region_rect = Rect2(40, 0, 1920, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
 
@@ -1678,6 +1694,82 @@ region_enabled = true
 region_rect = Rect2(440, 0, 1880, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
+
+[node name="TowerRoof" type="StaticBody2D" parent="."]
+position = Vector2(6000, 480)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TowerRoof"]
+shape = SubResource("RectangleShape2D_tower_roof")
+
+[node name="Visual" type="Sprite2D" parent="TowerRoof"]
+region_enabled = true
+region_rect = Rect2(540, 0, 600, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="TowerPierL" type="Sprite2D" parent="."]
+position = Vector2(5732, 584)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 144)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="TowerPierR" type="Sprite2D" parent="."]
+position = Vector2(6268, 584)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 144)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="ChamberWall" type="StaticBody2D" parent="."]
+position = Vector2(5732, 352)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ChamberWall"]
+shape = SubResource("RectangleShape2D_chamber_wall")
+
+[node name="Visual" type="Sprite2D" parent="ChamberWall"]
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 192)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="ChamberRoof" type="StaticBody2D" parent="."]
+position = Vector2(5850, 288)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ChamberRoof"]
+shape = SubResource("RectangleShape2D_chamber_roof")
+
+[node name="Visual" type="Sprite2D" parent="ChamberRoof"]
+region_enabled = true
+region_rect = Rect2(900, 0, 300, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="DrainFloor" type="StaticBody2D" parent="."]
+position = Vector2(7900, 720)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DrainFloor"]
+shape = SubResource("RectangleShape2D_drain_floor")
+
+[node name="Visual" type="Sprite2D" parent="DrainFloor"]
+region_enabled = true
+region_rect = Rect2(1200, 0, 600, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="LadderA1" parent="." instance=ExtResource("82_climbable")]
+position = Vector2(6320, 540)
+climb_type = 0
+climb_length = 232.0
+climb_width = 32.0
+climb_speed = 120.0
+top_dismount_offset = Vector2(-48, 24)
+bottom_dismount_offset = Vector2(0, 0)
+
+[node name="SpikeTrapA" parent="." instance=ExtResource("54_spike")]
+position = Vector2(8050, 688)
 
 [node name="FloorZ5" type="StaticBody2D" parent="."]
 position = Vector2(12500.0, 688)
@@ -1834,19 +1926,6 @@ texture = ExtResource("31_pit")
 position = Vector2(5270.0, 784)
 region_enabled = true
 region_rect = Rect2(0, 0, 140, 64)
-texture_filter = 0
-texture = ExtResource("29_ground")
-
-[node name="PitZ2Dark" type="Sprite2D" parent="."]
-position = Vector2(7660.0, 704.0)
-scale = Vector2(1.500, 1.500)
-texture_filter = 0
-texture = ExtResource("31_pit")
-
-[node name="PitZ2Bottom" type="Sprite2D" parent="."]
-position = Vector2(7660.0, 784)
-region_enabled = true
-region_rect = Rect2(0, 0, 120, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
 
@@ -2336,7 +2415,7 @@ patrol_right = 4300.0
 [node name="SwordsmanA2" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(6000, 656)
 patrol_left = 5800.0
-patrol_right = 6400.0
+patrol_right = 6200.0
 
 [node name="SwordsmanB1" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(13900, 656)
@@ -2379,9 +2458,9 @@ patrol_left = 6800.0
 patrol_right = 7300.0
 
 [node name="SwordsmanA6" parent="." instance=ExtResource("2_enemy")]
-position = Vector2(8500, 656)
-patrol_left = 8300.0
-patrol_right = 8800.0
+position = Vector2(7900, 688)
+patrol_left = 7700.0
+patrol_right = 8100.0
 
 [node name="SwordsmanA7" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(10800, 656)
@@ -3371,10 +3450,10 @@ patrol_right = 42700.0
 patrol_y = 120.0
 
 [node name="FlyerA1" parent="." instance=ExtResource("56_flyer")]
-position = Vector2(4500, 506)
-patrol_left = 4300.0
-patrol_right = 4700.0
-patrol_y = 506.0
+position = Vector2(6000, 400)
+patrol_left = 5800.0
+patrol_right = 6500.0
+patrol_y = 400.0
 
 [node name="FlyerA2" parent="." instance=ExtResource("56_flyer")]
 position = Vector2(9000, 506)
