@@ -463,7 +463,7 @@ func _on_attack_body_entered(body: Node2D) -> void:
 			_stun_after_strike = true
 	body.take_damage(int(_attack_data["damage"]), direction)
 
-func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false) -> void:
+func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false, reflected: bool = false) -> void:
 	if state == State.DEFEATED:
 		return
 	# Guarding blocks the player's sword completely.
@@ -478,8 +478,9 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 		if sfx != null and sfx.has_method("play_block"):
 			sfx.play_block()
 		return
-	# Stunned: vulnerable, double damage.
-	if state == State.STUNNED:
+	# Stunned: vulnerable, double damage — except for a reflected
+	# arrow, which always deals a flat 1 (the player's chosen rule).
+	if state == State.STUNNED and not reflected:
 		amount *= 2
 	health -= amount
 	_update_hp_label()
