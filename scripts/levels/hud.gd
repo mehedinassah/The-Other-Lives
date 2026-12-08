@@ -26,7 +26,7 @@ func _ready() -> void:
 	_warn_bg.visible = false
 	add_child(_warn_bg)
 	_warn_label = Label.new()
-	_warn_label.text = "TEXTURES NOT IMPORTED\n\nThe world is empty because the texture import did not finish.\nThe game code is new, but the pictures never loaded.\n\nClose this window, then run ONE command from the repo folder:\n\n    .\\play.ps1\n\nThat pulls, reimports, checks the texture count (267),\nand only launches the game when the import is verified.\n\n(Or by hand: delete .godot, run the --import step,\nand only launch after the .ctex count reads 267.)"
+	_warn_label.text = "TEXTURES NOT IMPORTED\n\nThe world is empty because the texture import did not finish.\nThe game code is new, but the pictures never loaded.\n\nClose this window, then run ONE command from the repo folder:\n\n    .\\play.ps1\n\nThat pulls, reimports, checks the texture count (268),\nand only launches the game when the import is verified.\n\n(Or by hand: delete .godot, run the --import step,\nand only launch after the .ctex count reads 268.)"
 	_warn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warn_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_warn_label.add_theme_font_size_override("font_size", 22)

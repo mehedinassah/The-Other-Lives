@@ -67,6 +67,9 @@
 [ext_resource type="Script" path="res://scripts/levels/boss_arena.gd" id="63_arena"]
 [ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="68_hudfont"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_upgrade.tscn" id="64_healthup"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_cauldron_recolored.png" id="77_cauldron"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_chair_throne.png" id="78_throne"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_table_long.png" id="79_table"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -810,6 +813,12 @@ flame_scale = 1.5
 glow_scale = 2.0
 glow_base_alpha = 0.8
 
+[node name="LongTable" type="Sprite2D" parent="."]
+position = Vector2(37800, 107)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("79_table")
+
 [node name="WallTorchZC6" type="Sprite2D" parent="."]
 position = Vector2(39200, 176)
 scale = Vector2(3, 3)
@@ -925,6 +934,19 @@ script = ExtResource("37_torchflame")
 flame_scale = 1.5
 glow_scale = 2.0
 glow_base_alpha = 0.8
+
+[node name="ThroneChair" type="Sprite2D" parent="."]
+position = Vector2(15300, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("78_throne")
+
+[node name="MagicCauldron" type="Sprite2D" parent="."]
+position = Vector2(15900, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("77_cauldron")
+
 [node name="WindowZB3" type="Sprite2D" parent="."]
 position = Vector2(17000, 464)
 scale = Vector2(2, 2)
