@@ -235,6 +235,21 @@ var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 var _squash_scale: Vector2 = Vector2.ONE
 var _squash_tween: Tween = null
+# Stage 1 climbing (vertical traversal prototype, 2026-12-09). Minimal
+# additions only: a climbing state, the nearby-Climbable list the
+# Climbable areas register into, and the climb/dismount helpers.
+# Physics values (walk/run/jump/gravity/dash) are untouched.
+var is_climbing: bool = false
+var _climbable: Climbable = null
+var _nearby_climbables: Array = []
+var _climb_moving: bool = false
+# Stage 1 climbing: the Space key's own edge, tracked every frame.
+# W and Space share the "jump" action, so a player HOLDING W to climb
+# gets no is_action_just_pressed("jump") when they press Space (the
+# action never transitions) — the jump-off would silently fail. The
+# Space edge is the reliable signal; it is updated at the end of
+# _physics_process and reset on death/respawn.
+var _space_was_pressed: bool = false
 # Code-created nodes (keeps the .tscn diff at zero — the Player subtree in
 # player.tscn / threshold.tscn is untouched).
 var _cape_anchor: Marker2D = null
@@ -316,6 +331,128 @@ func _build_secondary_nodes() -> void:
 
 func is_attacking() -> bool:
 	return _attack_timer > 0.0 or is_spinning
+
+# ---------------- Stage 1 climbing ----------------
+# The Climbable areas call register/unregister on body enter/exit.
+# Entry rule (the Up/jump conflict): W and Up share the "jump" action
+# with Space, so the PHYSICAL key decides — W or Up while overlapping
+# a Climbable starts climbing, Space always jumps. Down (crouch) while
+# standing at the TOP of a Climbable starts a descent instead of
+# crouching. Away from any Climbable, every key behaves as before.
+func register_climbable(c: Climbable) -> void:
+	if c != null and not _nearby_climbables.has(c):
+		_nearby_climbables.append(c)
+
+func unregister_climbable(c: Climbable) -> void:
+	_nearby_climbables.erase(c)
+	if _climbable == c:
+		# Left the area mid-climb (should not happen — the player is
+		# clamped inside it — but never leave a dangling reference).
+		_exit_climb()
+
+func _best_climbable() -> Climbable:
+	var best: Climbable = null
+	var best_d: float = 1e9
+	for c in _nearby_climbables:
+		if not is_instance_valid(c):
+			continue
+		var d: float = absf(float(c.global_position.x) - global_position.x)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+func _climb_key_pressed() -> bool:
+	# The vertical keys only: W or Up arrow. Space is deliberately
+	# NOT here — Space always jumps, even next to a ladder.
+	return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
+
+func _start_climb(c: Climbable) -> void:
+	is_climbing = true
+	_climbable = c
+	_climb_moving = false
+	is_dashing = false
+	is_spinning = false
+	is_blocking = false
+	is_crouching = false
+	_attack_queued = false
+	_attack_timer = 0.0
+	_end_attack()
+	_end_spin()
+	_set_enemies_passable(false)
+	velocity = Vector2.ZERO
+	_jump_buffer_timer = 0.0
+	_dash_buffer_timer = 0.0
+
+func _exit_climb() -> void:
+	is_climbing = false
+	_climbable = null
+	_climb_moving = false
+	velocity.y = 0.0
+
+func _dismount_top() -> void:
+	if _climbable == null:
+		_exit_climb()
+		return
+	var p: Vector2 = _climbable.dismount_top_position()
+	_exit_climb()
+	global_position = p
+	velocity = Vector2.ZERO
+	# The Up press that triggered the dismount also set the jump
+	# buffer — eat it, or the player hops off the floor on arrival.
+	_jump_buffer_timer = 0.0
+
+func _dismount_bottom() -> void:
+	if _climbable == null:
+		_exit_climb()
+		return
+	var p: Vector2 = _climbable.dismount_bottom_position()
+	_exit_climb()
+	global_position = p
+	velocity = Vector2.ZERO
+	_jump_buffer_timer = 0.0
+
+func _process_climbing(delta: float) -> void:
+	# Gravity stays off while climbing: velocity is zeroed and the
+	# position is moved directly, so releasing Up/Down hangs the
+	# player perfectly still (no slide, no drift).
+	if _climbable == null or not is_instance_valid(_climbable):
+		_exit_climb()
+		return
+	var c: Climbable = _climbable
+	global_position.x = move_toward(global_position.x, c.global_position.x, 600.0 * delta)
+	velocity.x = 0.0
+	velocity.y = 0.0
+	# Jump off mid-climb: Space (W/Up climb; Space always jumps).
+	# Uses the Space key's OWN edge (see _space_was_pressed), not
+	# is_action_just_pressed("jump"): W and Space share the "jump"
+	# action, so a player holding W to climb gets no just_pressed when
+	# they press Space, and the jump-off would silently fail.
+	if Input.is_physical_key_pressed(KEY_SPACE) and not _space_was_pressed:
+		_jump_buffer_timer = 0.0
+		_exit_climb()
+		velocity.y = jump_velocity
+		_jumps_used = 1
+		var dir: float = Input.get_axis("move_left", "move_right")
+		velocity.x = dir * 120.0
+		return
+	var top_y: float = c.top_y()
+	var bottom_y: float = c.bottom_y()
+	var up: bool = _climb_key_pressed()
+	var down: bool = Input.is_action_pressed("crouch")
+	_climb_moving = up or down
+	if up and global_position.y <= top_y + 2.0:
+		_dismount_top()
+		return
+	if down and global_position.y >= bottom_y - 2.0:
+		_dismount_bottom()
+		return
+	var vy: float = 0.0
+	if up:
+		vy = -c.climb_speed
+	elif down:
+		vy = c.climb_speed
+	global_position.y = clampf(global_position.y + vy * delta, top_y, bottom_y)
 
 func _has_transformation() -> bool:
 	return transformation != null and transformation.has_method("is_transformed")
@@ -418,7 +555,8 @@ func _physics_process(delta: float) -> void:
 
 	# Phase 2 - transform (F). Costs Vessel energy, drains while
 	# transformed, reverts automatically at 0. Press F again to revert.
-	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching and _has_transformation():
+	# Stage 1 climbing: no transforming mid-climb.
+	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching and not is_climbing and _has_transformation():
 		if transformation.is_transformed():
 			transformation.revert()
 		else:
@@ -437,14 +575,25 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dash"):
 		_dash_buffer_timer = dash_buffer_time
 
-	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dashing and not is_spinning and not is_blocking
+	# Stage 1 drop-through: Down + Jump while standing on a one-way
+	# drop-through platform drops through it instead of jumping. The
+	# platform (group "drop_through_platform") owns the shape toggle;
+	# this only fires it and eats the jump buffer so no jump follows.
+	if Input.is_action_just_pressed("jump") and Input.is_action_pressed("crouch") and is_on_floor() and not is_climbing:
+		for p in get_tree().get_nodes_in_group("drop_through_platform"):
+			if p.has_method("is_player_on_top") and p.is_player_on_top():
+				p.drop_through()
+				_jump_buffer_timer = 0.0
+				break
+
+	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dashing and not is_spinning and not is_blocking and not is_climbing
 	_update_collision_shape()
 
 	# Block - hold L or right mouse, max 1 second. Pressing block starts
 	# the parry window: 0.18s during which a hit is a parry, not a block.
 	if Input.is_action_just_pressed("block"):
 		_parry_timer = parry_window
-	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dashing and not is_spinning and not is_crouching and _block_cooldown_timer <= 0.0
+	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dashing and not is_spinning and not is_crouching and not is_climbing and _block_cooldown_timer <= 0.0
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
@@ -472,7 +621,7 @@ func _physics_process(delta: float) -> void:
 
 	# Spin attack (Shift + Left Click) has priority over a normal attack.
 	# It also wins right after a dash, while Shift is still held.
-	if Input.is_action_just_pressed("attack") and Input.is_action_pressed("dash") and _spin_cooldown_timer <= 0.0 and not is_blocking and not is_spinning:
+	if Input.is_action_just_pressed("attack") and Input.is_action_pressed("dash") and _spin_cooldown_timer <= 0.0 and not is_blocking and not is_spinning and not is_climbing:
 		_start_spin()
 
 	# Dash cancel into a normal attack (first 60% of the dash). Shift
@@ -488,12 +637,28 @@ func _physics_process(delta: float) -> void:
 	# before its cancel window, fires as soon as a dash can start
 	# instead of being dropped. Dashing from a crouch is allowed (the
 	# old `not is_crouching` gate ate the press).
-	if _dash_buffer_timer > 0.0 and _dash_cooldown_timer <= 0.0 and not is_dashing and not is_spinning and not is_blocking:
+	if _dash_buffer_timer > 0.0 and _dash_cooldown_timer <= 0.0 and not is_dashing and not is_spinning and not is_blocking and not is_climbing:
 		if not is_attacking() or _in_cancel_window():
 			_start_dash()
 			_dash_buffer_timer = 0.0
 
-	if is_dashing:
+	# Stage 1 climbing entry: W/Up near a Climbable climbs (the
+	# physical key decides — see _climb_key_pressed), Down at the TOP
+	# of a Climbable starts a descent. Space always jumps. No
+	# Climbable nearby = everything behaves exactly as before.
+	if not is_climbing and not is_dashing and not is_spinning and not is_attacking():
+		var climb_candidate: Climbable = _best_climbable()
+		if climb_candidate != null and Input.is_action_just_pressed("jump") and _climb_key_pressed():
+			# Grounded, or in the air below the top (jump up and grab).
+			if is_on_floor() or global_position.y > climb_candidate.top_y():
+				_start_climb(climb_candidate)
+				_jump_buffer_timer = 0.0
+		elif climb_candidate != null and is_on_floor() and Input.is_action_just_pressed("crouch") and global_position.y < climb_candidate.top_y() + 40.0:
+			_start_climb(climb_candidate)
+
+	if is_climbing:
+		_process_climbing(delta)
+	elif is_dashing:
 		_dash_timer -= delta
 		var dash_t: float = clampf(1.0 - (_dash_timer / dash_time), 0.0, 1.0)
 		velocity.x = _dash_direction * dash_speed * (1.0 - dash_t * dash_t * 0.6)
@@ -581,6 +746,10 @@ func _physics_process(delta: float) -> void:
 
 	_sync_cloth_anchors()
 	_update_animation(delta)
+	# Stage 1 climbing: track the Space key's edge for the jump-off
+	# (see _space_was_pressed). Updated here, after the climbing
+	# branch has read it, so the edge is exactly one frame wide.
+	_space_was_pressed = Input.is_physical_key_pressed(KEY_SPACE)
 
 func _sync_cloth_anchors() -> void:
 	# The cape/sash anchors live on the player's back; they must flip
@@ -703,6 +872,14 @@ func _update_animation(delta: float) -> void:
 		# low); the old 360 rotation tween is gone — it would double the
 		# turn. _frames_for gives Arash its own set while transformed.
 		_play_frames(_frames_for("spin", SPIN_FRAMES), 0.055, delta, "spin_attack")
+	elif is_climbing:
+		# Stage 1 climbing: no dedicated climb frames exist (see the
+		# Stage 1 report). Cycle the idle frames slowly while moving,
+		# hold the first idle frame while hanging still.
+		if _climb_moving:
+			_play_frames(IDLE_FRAMES, 0.12, delta, "climb")
+		else:
+			sprite.texture = IDLE_TEX
 	elif _attack_timer > 0.0:
 		if _is_transformed():
 			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
@@ -1103,6 +1280,11 @@ func take_damage(amount: int, from_direction: float) -> void:
 func take_hit(damage: int, from_direction: float) -> String:
 	if is_dead:
 		return "dodged"
+	# Stage 1 climbing: a hit knocks the player off the climbable.
+	# Without this the hurt knockback would fight the climb snap and
+	# could leave the player hanging in mid-air with no floor.
+	if is_climbing:
+		_exit_climb()
 	# I-frames: dash (first 0.12s) and the post-respawn grace period.
 	if _invuln_timer > 0.0:
 		return "dodged"
@@ -1183,6 +1365,10 @@ func _die() -> void:
 	is_dashing = false
 	is_spinning = false
 	is_blocking = false
+	# Stage 1 climbing: never die hanging on a ladder.
+	is_climbing = false
+	_climbable = null
+	_space_was_pressed = false
 	_set_enemies_passable(false)
 	_end_attack()
 	_end_spin()
@@ -1218,6 +1404,11 @@ func _respawn() -> void:
 	is_spinning = false
 	is_blocking = false
 	is_crouching = false
+	# Stage 1 climbing: respawn never hangs on a ladder.
+	is_climbing = false
+	_climbable = null
+	_space_was_pressed = false
+	_nearby_climbables.clear()
 	_set_enemies_passable(false)
 	# Killed enemies stay dead until the player respawns at a
 	# checkpoint: bring them all back at their posts. The Gatekeeper
