@@ -1,4 +1,4 @@
-[gd_scene load_steps=123 format=3 uid="uid://dqow2nu0da60i"]
+[gd_scene load_steps=127 format=3 uid="uid://dqow2nu0da60i"]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -147,6 +147,18 @@ size = Vector2(400, 24)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_secret_wall"]
 size = Vector2(64, 64)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallB_header"]
+size = Vector2(632, 88)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portB_header"]
+size = Vector2(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallH_header"]
+size = Vector2(64, 176)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portH_header"]
+size = Vector2(64, 144)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floorC_0"]
 size = Vector2(800, 64)
 
@@ -233,9 +245,6 @@ size = Vector2(96, 200)
 
 [node name="Threshold" type="Node2D"]
 
-[node name="CanvasModulate" type="CanvasModulate" parent="."]
-color = Color(0.62, 0.66, 0.85, 1)
-
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 
 [node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
@@ -295,7 +304,6 @@ motion_scale = Vector2(0.5, 0)
 motion_mirroring = Vector2(1536, 0)
 
 [node name="Town" type="Sprite2D" parent="ParallaxBackground/TownLayer"]
-modulate = Color(0.85, 0.88, 1, 1)
 position = Vector2(640, 507)
 scale = Vector2(3, 3)
 texture = ExtResource("21_town")
@@ -308,7 +316,6 @@ motion_scale = Vector2(0.6, 0)
 motion_mirroring = Vector2(960, 0)
 
 [node name="FarBuildings" type="Sprite2D" parent="ParallaxBackground/FarBuildingsLayer"]
-modulate = Color(0.85, 0.88, 1, 1)
 position = Vector2(640, 536)
 scale = Vector2(3, 3)
 texture = ExtResource("22_far")
@@ -341,12 +348,12 @@ scale = Vector2(2, 2)
 texture = ExtResource("23_window")
 
 [node name="WindowGlow" type="Sprite2D" parent="."]
-modulate = Color(1, 1, 1, 0.65)
+modulate = Color(1, 1, 1, 0.35)
 position = Vector2(320, 620)
 scale = Vector2(2, 2)
 texture = ExtResource("45_glowwarm")
 script = ExtResource("40_glowbreathe")
-base_alpha = 0.65
+base_alpha = 0.35
 amp = 0.1
 speed = 0.4
 
@@ -458,7 +465,7 @@ position = Vector2(2000, 482)
 script = ExtResource("37_torchflame")
 
 [node name="Banner1" type="Sprite2D" parent="."]
-modulate = Color(0.95, 0.9, 0.95, 1)
+modulate = Color(0.75, 0.75, 0.85, 1)
 position = Vector2(600, 480)
 scale = Vector2(3, 3)
 texture = ExtResource("44_bannerred")
@@ -466,7 +473,7 @@ offset = Vector2(0, 8)
 script = ExtResource("38_bannersway")
 
 [node name="Banner2" type="Sprite2D" parent="."]
-modulate = Color(0.95, 0.9, 0.95, 1)
+modulate = Color(0.75, 0.75, 0.85, 1)
 position = Vector2(1350, 480)
 scale = Vector2(3, 3)
 texture = ExtResource("44_bannerred")
@@ -475,55 +482,6 @@ script = ExtResource("38_bannersway")
 
 [node name="AmbientFX" type="Node2D" parent="."]
 script = ExtResource("33_ambient")
-
-[node name="Lights" type="Node2D" parent="."]
-
-[node name="TorchLight1" type="PointLight2D" parent="Lights"]
-position = Vector2(200, 482)
-color = Color(1, 0.72, 0.35, 1)
-energy = 1.2
-texture = ExtResource("45_glowwarm")
-texture_scale = 5.0
-
-[node name="TorchLight2" type="PointLight2D" parent="Lights"]
-position = Vector2(1000, 482)
-color = Color(1, 0.72, 0.35, 1)
-energy = 1.2
-texture = ExtResource("45_glowwarm")
-texture_scale = 5.0
-
-[node name="TorchLight3" type="PointLight2D" parent="Lights"]
-position = Vector2(2000, 482)
-color = Color(1, 0.72, 0.35, 1)
-energy = 1.2
-texture = ExtResource("45_glowwarm")
-texture_scale = 5.0
-
-[node name="WallLight1" type="PointLight2D" parent="Lights"]
-position = Vector2(597, 499)
-color = Color(1, 0.72, 0.35, 1)
-texture = ExtResource("45_glowwarm")
-texture_scale = 4.0
-
-[node name="WallLight2" type="PointLight2D" parent="Lights"]
-position = Vector2(2047, 499)
-color = Color(1, 0.72, 0.35, 1)
-texture = ExtResource("45_glowwarm")
-texture_scale = 4.0
-
-[node name="CandleLight" type="PointLight2D" parent="Lights"]
-position = Vector2(1050, 627)
-color = Color(1, 0.72, 0.35, 1)
-energy = 0.8
-texture = ExtResource("45_glowwarm")
-texture_scale = 3.0
-
-[node name="WindowLight" type="PointLight2D" parent="Lights"]
-position = Vector2(320, 464)
-color = Color(0.65, 0.75, 1, 1)
-energy = 0.8
-texture = ExtResource("45_glowwarm")
-texture_scale = 7.0
 
 [node name="AltarZB1" type="Sprite2D" parent="."]
 position = Vector2(12300, 464)
@@ -1366,7 +1324,6 @@ position = Vector2(160, 500)
 position = Vector2(1550, 560)
 patrol_left = 1300.0
 patrol_right = 1800.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
 position = Vector2(640, 360)
@@ -1374,25 +1331,10 @@ script = ExtResource("3_camera")
 level_width = 51200.0
 
 [node name="Moon" type="Sprite2D" parent="Camera2D"]
-position = Vector2(280, -180)
-scale = Vector2(3, 3)
+modulate = Color(0.9, 0.9, 1, 0.9)
+position = Vector2(260, -160)
+scale = Vector2(2, 2)
 texture = ExtResource("9_moon")
-
-[node name="PlayerLight" type="PointLight2D" parent="Camera2D"]
-position = Vector2(0, 40)
-color = Color(1, 0.92, 0.78, 1)
-energy = 0.55
-texture = ExtResource("45_glowwarm")
-texture_scale = 8.0
-
-[node name="ForegroundFog" type="Sprite2D" parent="Camera2D"]
-modulate = Color(1, 1, 1, 0.15)
-z_index = 10
-position = Vector2(0, 280)
-scale = Vector2(3, 3)
-texture = ExtResource("34_fog")
-script = ExtResource("32_drift")
-wrap_width = 1536.0
 
 [node name="ImpactFX" type="Node2D" parent="." groups=["impact_fx"]]
 script = ExtResource("4_fx")
@@ -1422,47 +1364,52 @@ texture = ExtResource("29_ground")
 region_enabled = true
 region_rect = Rect2(1280, 0, 1280, 64)
 
-[node name="PlatformA" type="StaticBody2D" parent="."]
+[node name="PlatformA" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(450, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformA"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformA"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformB" type="StaticBody2D" parent="."]
+[node name="PlatformB" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(850, 470)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformB"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformB"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformC" type="StaticBody2D" parent="."]
+[node name="PlatformC" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(1450, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformC"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformC"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformD" type="StaticBody2D" parent="."]
+[node name="PlatformD" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(1900, 470)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformD"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformE" type="StaticBody2D" parent="."]
+[node name="PlatformE" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(2250, 560)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformE"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformE"]
 texture = ExtResource("30_platform")
@@ -1577,8 +1524,8 @@ offset_left = 22.0
 offset_top = 654.0
 offset_right = 462.0
 offset_bottom = 700.0
-text = "Move A / D    Jump Space / W    Attack J    Crouch S
-Dodge Shift    Block L    Parry: block just before a hit    Transform F: Arash"
+text = "Move A / D / Stick    Jump Space / A    Attack J / X    Crouch S / D-pad Down
+Dash Shift / B    Block L / LB    Parry: block just before a hit    Transform F / Y"
 
 [node name="DimOverlay" type="ColorRect" parent="HUD"]
 offset_right = 1280.0
@@ -1891,56 +1838,62 @@ texture = ExtResource("29_ground")
 region_enabled = true
 region_rect = Rect2(0, 0, 200, 64)
 
-[node name="PlatformFS1" type="StaticBody2D" parent="."]
+[node name="PlatformFS1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(2900, 588)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformFS1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformFS1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformFS2" type="StaticBody2D" parent="."]
+[node name="PlatformFS2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(3020, 528)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformFS2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformFS2"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformFS3" type="StaticBody2D" parent="."]
+[node name="PlatformFS3" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(3120, 528)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformFS3"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformFS3"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAA1" type="StaticBody2D" parent="."]
+[node name="PlatformAA1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(9400, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAA1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAA1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAA2" type="StaticBody2D" parent="."]
+[node name="PlatformAA2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(9530, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAA2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAA2"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAA3" type="StaticBody2D" parent="."]
+[node name="PlatformAA3" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(9660, 440)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAA3"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAA3"]
 texture = ExtResource("30_platform")
@@ -1954,83 +1907,92 @@ shape = SubResource("RectangleShape2D_platform")
 [node name="Visual" type="Sprite2D" parent="LedgeA"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC1" type="StaticBody2D" parent="."]
+[node name="PlatformCC1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(16300, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC2" type="StaticBody2D" parent="."]
+[node name="PlatformCC2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(16620, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC2"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC3" type="StaticBody2D" parent="."]
+[node name="PlatformCC3" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(16940, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC3"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC3"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC4" type="StaticBody2D" parent="."]
+[node name="PlatformCC4" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(17260, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC4"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC4"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC5" type="StaticBody2D" parent="."]
+[node name="PlatformCC5" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(17580, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC5"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC5"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformCC6" type="StaticBody2D" parent="."]
+[node name="PlatformCC6" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(17900, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformCC6"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformCC6"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAB1" type="StaticBody2D" parent="."]
+[node name="PlatformAB1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(19400, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAB1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAB1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAB2" type="StaticBody2D" parent="."]
+[node name="PlatformAB2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(19530, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAB2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAB2"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformAB3" type="StaticBody2D" parent="."]
+[node name="PlatformAB3" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(19660, 440)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformAB3"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformAB3"]
 texture = ExtResource("30_platform")
@@ -2053,56 +2015,62 @@ shape = SubResource("RectangleShape2D_platform")
 [node name="Visual" type="Sprite2D" parent="LedgeB1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformH1" type="StaticBody2D" parent="."]
+[node name="PlatformH1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(20400, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformH1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformH1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformH2" type="StaticBody2D" parent="."]
+[node name="PlatformH2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(20560, 516)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformH2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformH2"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformH3" type="StaticBody2D" parent="."]
+[node name="PlatformH3" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(20720, 440)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformH3"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformH3"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformP0" type="StaticBody2D" parent="."]
+[node name="PlatformP0" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(28000, 588)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformP0"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformP0"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformD1" type="StaticBody2D" parent="."]
+[node name="PlatformD1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(28150, 512)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformD1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatformD2" type="StaticBody2D" parent="."]
+[node name="PlatformD2" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(28300, 580)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformD2"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatformD2"]
 texture = ExtResource("30_platform")
@@ -2235,139 +2203,116 @@ glow_base_alpha = 0.6
 position = Vector2(4000, 656)
 patrol_left = 3800.0
 patrol_right = 4300.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA2" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(6000, 656)
 patrol_left = 5800.0
 patrol_right = 6400.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB1" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(13900, 656)
 patrol_left = 13600.0
 patrol_right = 14200.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB2" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(18500, 592)
 patrol_left = 18300.0
 patrol_right = 18700.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB3" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(20500, 656)
 patrol_left = 20200.0
 patrol_right = 20800.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB4" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(21900, 656)
 patrol_left = 21600.0
 patrol_right = 22200.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB5" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(27100, 656)
 patrol_left = 26800.0
 patrol_right = 27400.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA3" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(2300, 656)
 patrol_left = 2100.0
 patrol_right = 2500.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA4" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(4800, 656)
 patrol_left = 4600.0
 patrol_right = 5100.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA5" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(7000, 656)
 patrol_left = 6800.0
 patrol_right = 7300.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA6" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(8500, 656)
 patrol_left = 8300.0
 patrol_right = 8800.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanA7" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(10800, 656)
 patrol_left = 10600.0
 patrol_right = 11100.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB6" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(12500, 656)
 patrol_left = 12300.0
 patrol_right = 12800.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB7" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(16000, 656)
 patrol_left = 15700.0
 patrol_right = 16100.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB8" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(17800, 656)
 patrol_left = 17600.0
 patrol_right = 18000.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB9" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(19500, 656)
 patrol_left = 19300.0
 patrol_right = 19700.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB10" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(22800, 656)
 patrol_left = 22600.0
 patrol_right = 23000.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB11" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(25200, 656)
 patrol_left = 25000.0
 patrol_right = 25400.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanC1" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(31500, 656)
 patrol_left = 31300.0
 patrol_right = 31700.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanC2" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(34500, 656)
 patrol_left = 34300.0
 patrol_right = 34700.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanC3" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(37200, 130)
 patrol_left = 37000.0
 patrol_right = 37400.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanC4" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(41000, 130)
 patrol_left = 40950.0
 patrol_right = 41150.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="SwordsmanB12" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(23800, 432)
 patrol_left = 23600.0
 patrol_right = 24000.0
-visual_tint = Color(1.15, 1.05, 0.9, 1)
 
 [node name="ArcherA" parent="." instance=ExtResource("46_archer")]
 position = Vector2(9790, 352)
@@ -2449,6 +2394,18 @@ position = Vector2(26900, 656)
 [node name="DestructibleWallB" parent="." instance=ExtResource("50_dwall")]
 position = Vector2(18200, 656)
 
+[node name="DestructibleWallBHeader" type="StaticBody2D" parent="."]
+position = Vector2(18484, 484)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DestructibleWallBHeader"]
+shape = SubResource("RectangleShape2D_dwallB_header")
+
+[node name="Visual" type="Sprite2D" parent="DestructibleWallBHeader"]
+scale = Vector2(1, 1.375)
+texture = ExtResource("29_ground")
+region_enabled = true
+region_rect = Rect2(0, 0, 632, 64)
+
 [node name="SpikeTrapB" parent="." instance=ExtResource("54_spike")]
 position = Vector2(21200, 656)
 
@@ -2459,6 +2416,17 @@ portcullis_path = NodePath("../PortcullisB")
 [node name="PortcullisB" parent="." instance=ExtResource("53_portcullis")]
 position = Vector2(26100, 656)
 
+[node name="PortcullisBHeader" type="StaticBody2D" parent="."]
+position = Vector2(26100, 528)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PortcullisBHeader"]
+shape = SubResource("RectangleShape2D_portB_header")
+
+[node name="Visual" type="Sprite2D" parent="PortcullisBHeader"]
+texture = ExtResource("29_ground")
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 64)
+
 [node name="StalactiteB" parent="." instance=ExtResource("55_stal")]
 position = Vector2(15600, 462)
 
@@ -2467,6 +2435,16 @@ position = Vector2(21500, 432)
 
 [node name="DestructibleWallHigh" parent="." instance=ExtResource("50_dwall")]
 position = Vector2(21600, 432)
+
+[node name="DestructibleWallHighHeader" type="StaticBody2D" parent="."]
+position = Vector2(21600, 280)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DestructibleWallHighHeader"]
+shape = SubResource("RectangleShape2D_dwallH_header")
+
+[node name="Visual" type="Sprite2D" parent="DestructibleWallHighHeader"]
+scale = Vector2(0.56, 0.93)
+texture = ExtResource("27_column")
 
 [node name="SpikeTrapHigh" parent="." instance=ExtResource("54_spike")]
 position = Vector2(24600, 432)
@@ -2501,6 +2479,16 @@ portcullis_path = NodePath("../PortcullisHigh")
 
 [node name="PortcullisHigh" parent="." instance=ExtResource("53_portcullis")]
 position = Vector2(26500, 432)
+
+[node name="PortcullisHighHeader" type="StaticBody2D" parent="."]
+position = Vector2(26500, 264)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PortcullisHighHeader"]
+shape = SubResource("RectangleShape2D_portH_header")
+
+[node name="Visual" type="Sprite2D" parent="PortcullisHighHeader"]
+scale = Vector2(0.56, 0.76)
+texture = ExtResource("27_column")
 
 [node name="RunePuzzle" parent="." instance=ExtResource("51_rune")]
 position = Vector2(24000, 656)
@@ -3006,38 +2994,218 @@ texture = ExtResource("29_ground")
 region_enabled = true
 region_rect = Rect2(0, 0, 180, 64)
 
-[node name="PlatPitC1" type="StaticBody2D" parent="."]
+[node name="PitRim0L" type="ColorRect" parent="."]
+offset_left = 3380.0
+offset_top = 650.0
+offset_right = 3420.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim0R" type="ColorRect" parent="."]
+offset_left = 3500.0
+offset_top = 650.0
+offset_right = 3540.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim1L" type="ColorRect" parent="."]
+offset_left = 5180.0
+offset_top = 650.0
+offset_right = 5220.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim1R" type="ColorRect" parent="."]
+offset_left = 5320.0
+offset_top = 650.0
+offset_right = 5360.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim2L" type="ColorRect" parent="."]
+offset_left = 7580.0
+offset_top = 650.0
+offset_right = 7620.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim2R" type="ColorRect" parent="."]
+offset_left = 7700.0
+offset_top = 650.0
+offset_right = 7740.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim3L" type="ColorRect" parent="."]
+offset_left = 12980.0
+offset_top = 650.0
+offset_right = 13020.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim3R" type="ColorRect" parent="."]
+offset_left = 13380.0
+offset_top = 650.0
+offset_right = 13420.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim4L" type="ColorRect" parent="."]
+offset_left = 14280.0
+offset_top = 650.0
+offset_right = 14320.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim4R" type="ColorRect" parent="."]
+offset_left = 14400.0
+offset_top = 650.0
+offset_right = 14440.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim5L" type="ColorRect" parent="."]
+offset_left = 14780.0
+offset_top = 650.0
+offset_right = 14820.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim5R" type="ColorRect" parent="."]
+offset_left = 14980.0
+offset_top = 650.0
+offset_right = 15020.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim6L" type="ColorRect" parent="."]
+offset_left = 16180.0
+offset_top = 650.0
+offset_right = 16220.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim6R" type="ColorRect" parent="."]
+offset_left = 17380.0
+offset_top = 650.0
+offset_right = 17420.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim7L" type="ColorRect" parent="."]
+offset_left = 27580.0
+offset_top = 650.0
+offset_right = 27620.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim7R" type="ColorRect" parent="."]
+offset_left = 27700.0
+offset_top = 650.0
+offset_right = 27740.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim8L" type="ColorRect" parent="."]
+offset_left = 28180.0
+offset_top = 650.0
+offset_right = 28220.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim8R" type="ColorRect" parent="."]
+offset_left = 28380.0
+offset_top = 650.0
+offset_right = 28420.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim9L" type="ColorRect" parent="."]
+offset_left = 30780.0
+offset_top = 650.0
+offset_right = 30820.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim9R" type="ColorRect" parent="."]
+offset_left = 30980.0
+offset_top = 650.0
+offset_right = 31020.0
+offset_bottom = 656.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim10L" type="ColorRect" parent="."]
+offset_left = 43380.0
+offset_top = 124.0
+offset_right = 43420.0
+offset_bottom = 130.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PitRim10R" type="ColorRect" parent="."]
+offset_left = 43560.0
+offset_top = 124.0
+offset_right = 43600.0
+offset_bottom = 130.0
+mouse_filter = 2
+color = Color(1, 0.8, 0.3, 1)
+
+[node name="PlatPitC1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(30900, 592)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatPitC1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatPitC1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatC1" type="StaticBody2D" parent="."]
+[node name="PlatC1" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(32650, 458)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatC1"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatC1"]
 texture = ExtResource("30_platform")
 
-[node name="PlatCa" type="StaticBody2D" parent="."]
+[node name="PlatCa" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(35250, 142)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatCa"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatCa"]
 texture = ExtResource("30_platform")
 
-[node name="PlatCb" type="StaticBody2D" parent="."]
+[node name="PlatCb" type="StaticBody2D" parent="." groups=["one_way_platform"]]
 position = Vector2(35450, 72)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatCb"]
 shape = SubResource("RectangleShape2D_platform")
+one_way_collision = true
 
 [node name="Visual" type="Sprite2D" parent="PlatCb"]
 texture = ExtResource("30_platform")
