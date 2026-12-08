@@ -48,6 +48,10 @@ class_name Enemy
 # their sprite so the player can tell them apart at a glance. The state
 # machine resets modulate to this tint (never to plain white).
 @export var visual_tint: Color = Color(1, 1, 1, 1)
+# Which 7-frame sprite set this enemy draws from ("swordsman",
+# "shieldbearer" or "duelist"). The variant .tscn files set this; the
+# default is the plain swordsman. Unknown values fall back to swordsman.
+@export var sprite_prefix: String = "swordsman"
 
 enum State { IDLE, DETECT, APPROACH, OBSERVE, PREPARE, ATTACK, RECOVER, GUARD, RETREAT, STAGGER, STUNNED, DEFEATED }
 enum AttackKind { SLASH, OVERHEAD, THRUST }
@@ -61,13 +65,31 @@ const ATTACKS: Array = [
 	{"name": "thrust", "windup": 0.45, "strike": 0.18, "damage": 1, "range": 130.0, "recovery": 0.9, "lunge": 220.0, "reach": 42.0, "area_y": -44.0},
 ]
 
-const IDLE_TEX: Texture2D = preload("res://assets/sprites/swordsman.png")
-const WALK_A_TEX: Texture2D = preload("res://assets/sprites/swordsman_walk_a.png")
-const WALK_B_TEX: Texture2D = preload("res://assets/sprites/swordsman_walk_b.png")
-const WINDUP_TEX: Texture2D = preload("res://assets/sprites/swordsman_windup.png")
-const STRIKE_TEX: Texture2D = preload("res://assets/sprites/swordsman_strike.png")
-const HURT_TEX: Texture2D = preload("res://assets/sprites/swordsman_hurt.png")
-const DEAD_TEX: Texture2D = preload("res://assets/sprites/swordsman_dead.png")
+# Base swordsman set. Vars (not consts) so _ready() can swap in a
+# variant set selected by sprite_prefix.
+var IDLE_TEX: Texture2D = preload("res://assets/sprites/swordsman.png")
+var WALK_A_TEX: Texture2D = preload("res://assets/sprites/swordsman_walk_a.png")
+var WALK_B_TEX: Texture2D = preload("res://assets/sprites/swordsman_walk_b.png")
+var WINDUP_TEX: Texture2D = preload("res://assets/sprites/swordsman_windup.png")
+var STRIKE_TEX: Texture2D = preload("res://assets/sprites/swordsman_strike.png")
+var HURT_TEX: Texture2D = preload("res://assets/sprites/swordsman_hurt.png")
+var DEAD_TEX: Texture2D = preload("res://assets/sprites/swordsman_dead.png")
+# Variant sets: Shieldbearer (tower shield, greathelm) and Duelist
+# (rapier, crimson cloak). Same 7 poses, same sizes as the swordsman.
+const SHIELD_IDLE_TEX: Texture2D = preload("res://assets/sprites/shieldbearer.png")
+const SHIELD_WALK_A_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_walk_a.png")
+const SHIELD_WALK_B_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_walk_b.png")
+const SHIELD_WINDUP_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_windup.png")
+const SHIELD_STRIKE_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_strike.png")
+const SHIELD_HURT_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_hurt.png")
+const SHIELD_DEAD_TEX: Texture2D = preload("res://assets/sprites/shieldbearer_dead.png")
+const DUEL_IDLE_TEX: Texture2D = preload("res://assets/sprites/duelist.png")
+const DUEL_WALK_A_TEX: Texture2D = preload("res://assets/sprites/duelist_walk_a.png")
+const DUEL_WALK_B_TEX: Texture2D = preload("res://assets/sprites/duelist_walk_b.png")
+const DUEL_WINDUP_TEX: Texture2D = preload("res://assets/sprites/duelist_windup.png")
+const DUEL_STRIKE_TEX: Texture2D = preload("res://assets/sprites/duelist_strike.png")
+const DUEL_HURT_TEX: Texture2D = preload("res://assets/sprites/duelist_hurt.png")
+const DUEL_DEAD_TEX: Texture2D = preload("res://assets/sprites/duelist_dead.png")
 
 var health: int = 3
 var state: int = State.IDLE
@@ -125,6 +147,25 @@ func _update_collision() -> void:
 
 func _ready() -> void:
 	health = max_health
+	# Variant sprite set (Shieldbearer / Duelist) selected by the .tscn
+	# that instanced this enemy. Runs before the first animation update,
+	# so no frame ever shows the wrong set.
+	if sprite_prefix == "shieldbearer":
+		IDLE_TEX = SHIELD_IDLE_TEX
+		WALK_A_TEX = SHIELD_WALK_A_TEX
+		WALK_B_TEX = SHIELD_WALK_B_TEX
+		WINDUP_TEX = SHIELD_WINDUP_TEX
+		STRIKE_TEX = SHIELD_STRIKE_TEX
+		HURT_TEX = SHIELD_HURT_TEX
+		DEAD_TEX = SHIELD_DEAD_TEX
+	elif sprite_prefix == "duelist":
+		IDLE_TEX = DUEL_IDLE_TEX
+		WALK_A_TEX = DUEL_WALK_A_TEX
+		WALK_B_TEX = DUEL_WALK_B_TEX
+		WINDUP_TEX = DUEL_WINDUP_TEX
+		STRIKE_TEX = DUEL_STRIKE_TEX
+		HURT_TEX = DUEL_HURT_TEX
+		DEAD_TEX = DUEL_DEAD_TEX
 	_spawn_position = global_position
 	visual.modulate = visual_tint
 	attack_area.monitoring = false

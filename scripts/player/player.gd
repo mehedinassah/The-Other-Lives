@@ -546,7 +546,32 @@ func _identity_texture(kind: String) -> Texture2D:
 				return identity.attack_texture
 			if kind == "idle" and identity.idle_texture != null:
 				return identity.idle_texture
+			if kind == "jump" and identity.jump_texture != null:
+				return identity.jump_texture
+			if kind == "fall" and identity.fall_texture != null:
+				return identity.fall_texture
+			if kind == "hurt" and identity.hurt_texture != null:
+				return identity.hurt_texture
+			if kind == "dead" and identity.dead_texture != null:
+				return identity.dead_texture
+			if kind == "dodge" and identity.dodge_texture != null:
+				return identity.dodge_texture
+			if kind == "crouch" and identity.crouch_texture != null:
+				return identity.crouch_texture
 	return null
+
+func _frames_for(kind: String, hero_frames: Array) -> Array:
+	# When transformed, use the identity's frame set for this animation
+	# ("idle" / "walk" / "run") if it has one; otherwise the hero frames.
+	# Every caller falls back to the hero set, so an identity with no
+	# frames for a state still animates instead of breaking.
+	if _is_transformed():
+		var identity: Resource = transformation.current_identity
+		if identity != null:
+			var frames: Array = identity.get(kind + "_frames")
+			if frames != null and frames.size() > 0:
+				return frames
+	return hero_frames
 
 func _play_frames(frames: Array, frame_time: float, delta: float, anim_name: String) -> void:
 	# Cycle through a frame array. Switching animation resets to frame 0.
@@ -587,7 +612,7 @@ func _update_animation(delta: float) -> void:
 		bob = round(sin(Time.get_ticks_msec() * 0.003) * 0.6)
 	sprite.position = Vector2(0, -24 + bob)
 	if is_dead:
-		sprite.texture = DEAD_TEX
+		sprite.texture = _identity_texture("dead") if _identity_texture("dead") != null else DEAD_TEX
 		sprite.position = Vector2(0, -12)
 		sprite.scale = Vector2(facing, 1.0) * _squash_scale
 		return
@@ -602,12 +627,18 @@ func _update_animation(delta: float) -> void:
 		sprite.rotation = 0.06 * facing if _is_running and is_on_floor() else 0.0
 	if is_dashing:
 		if _dash_forward:
-			_play_frames(RUN_FRAMES, 0.05, delta, "dash_forward")
+			_play_frames(_frames_for("run", RUN_FRAMES), 0.05, delta, "dash_forward")
 		else:
-			sprite.texture = DODGE_TEX
+			sprite.texture = _identity_texture("dodge") if _identity_texture("dodge") != null else DODGE_TEX
 			_anim_name = "dash_back"
 	elif is_spinning:
-		_play_frames(ATTACK2_FRAMES, 0.055, delta, "spin_attack")
+		# Transformed spin shows the identity attack pose (same static
+		# treatment as a transformed attack); base form keeps the swing.
+		if _is_transformed() and _identity_texture("attack") != null:
+			sprite.texture = _identity_texture("attack")
+			_anim_name = "spin_attack"
+		else:
+			_play_frames(ATTACK2_FRAMES, 0.055, delta, "spin_attack")
 	elif _attack_timer > 0.0:
 		if _is_transformed():
 			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
@@ -616,20 +647,23 @@ func _update_animation(delta: float) -> void:
 		else:
 			_play_frames(ATTACK1_FRAMES, 0.04, delta, "attack1")
 	elif _flash_timer > 0.0:
-		sprite.texture = HURT_TEX
+		sprite.texture = _identity_texture("hurt") if _identity_texture("hurt") != null else HURT_TEX
 	elif is_blocking:
 		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_FRAMES[0]
 	elif is_crouching:
-		sprite.texture = CROUCH_TEX
+		sprite.texture = _identity_texture("crouch") if _identity_texture("crouch") != null else CROUCH_TEX
 	elif not is_on_floor():
-		sprite.texture = JUMP_TEX if velocity.y < 0.0 else FALL_TEX
+		if velocity.y < 0.0:
+			sprite.texture = _identity_texture("jump") if _identity_texture("jump") != null else JUMP_TEX
+		else:
+			sprite.texture = _identity_texture("fall") if _identity_texture("fall") != null else FALL_TEX
 	elif absf(velocity.x) > 20.0:
 		if _is_running:
-			_play_frames(RUN_FRAMES, 0.07, delta, "run")
+			_play_frames(_frames_for("run", RUN_FRAMES), 0.07, delta, "run")
 		else:
-			_play_frames(WALK_FRAMES, 0.11, delta, "walk")
+			_play_frames(_frames_for("walk", WALK_FRAMES), 0.11, delta, "walk")
 	else:
-		_play_frames(IDLE_FRAMES, 0.18, delta, "idle")
+		_play_frames(_frames_for("idle", IDLE_FRAMES), 0.18, delta, "idle")
 
 func _is_any_enemy_striking() -> bool:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
@@ -1038,6 +1072,10 @@ func _die() -> void:
 	sprite.rotation = 0.0
 	velocity = Vector2.ZERO
 	sprite.texture = DEAD_TEX
+	# Clear the red hurt flash: the flash timer only counts down in the
+	# alive branch of _physics_process, so without this the dead pose
+	# stays red-tinted for the whole 0.8s death.
+	sprite.modulate = Color(1, 1, 1, 1)
 	sprite.position = Vector2(0, -12)
 	hp_label.text = "HP: 0"
 

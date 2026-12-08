@@ -26,3 +26,16 @@ class_name IdentityData
 @export var walk_a_texture: Texture2D = null
 @export var walk_b_texture: Texture2D = null
 @export var attack_texture: Texture2D = null
+# Full frame sets / single states, so a transformed identity never
+# flickers back to the base hero mid-animation. Arrays are empty and
+# single textures null when an identity does not provide them, and the
+# player controller falls back to the hero frames in that case.
+@export var idle_frames: Array[Texture2D] = []
+@export var walk_frames: Array[Texture2D] = []
+@export var run_frames: Array[Texture2D] = []
+@export var jump_texture: Texture2D = null
+@export var fall_texture: Texture2D = null
+@export var hurt_texture: Texture2D = null
+@export var dead_texture: Texture2D = null
+@export var dodge_texture: Texture2D = null
+@export var crouch_texture: Texture2D = null

@@ -13,4 +13,5 @@ attack_overhead_weight = 0.1
 attack_thrust_weight = 0.7
 windup_multiplier = 0.6
 overhead_windup_multiplier = 1.0
-visual_tint = Color(1, 0.55, 0.5, 1)
+sprite_prefix = "duelist"
+visual_tint = Color(1, 1, 1, 1)

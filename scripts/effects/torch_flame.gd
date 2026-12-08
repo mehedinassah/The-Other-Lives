@@ -2,7 +2,7 @@ extends Node2D
 class_name TorchFlame
 
 # Irregular frame-based pixel flame + warm glow.
-# The flame cycles through 5 hand-drawn pixel frames (leaning left/right,
+# The flame cycles through 6 hand-drawn pixel frames (leaning left/right,
 # taller/shorter) at irregular intervals, so it flickers like a real flame
 # instead of scaling up and down smoothly. The warm glow breathes with the
 # flame (taller frame = brighter glow), gently lighting the nearby stone.
@@ -20,8 +20,9 @@ const FRAME_PATHS := [
 	"res://assets/environments/threshold/effects/flame_3.png",
 	"res://assets/environments/threshold/effects/flame_4.png",
 	"res://assets/environments/threshold/effects/flame_5.png",
+	"res://assets/environments/threshold/effects/flame_6.png",
 ]
-const FRAME_BRIGHT := [1.0, 0.85, 1.05, 0.75, 0.9]
+const FRAME_BRIGHT := [1.0, 0.85, 1.05, 0.75, 0.9, 0.95]
 const GLOW_PATH := "res://assets/environments/threshold/effects/glow_warm.png"
 
 var _frames: Array = []
@@ -45,8 +46,8 @@ func _ready() -> void:
 	_flame = Sprite2D.new()
 	_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_flame.scale = Vector2(flame_scale, flame_scale)
-	# Flame texture is 14px tall; centre it so its base sits at the origin.
-	_flame.position = Vector2(0, -7.0 * flame_scale)
+	# Flame texture is 18px tall; centre it so its base sits at the origin.
+	_flame.position = Vector2(0, -9.0 * flame_scale)
 	for p in FRAME_PATHS:
 		var t: Texture2D = load(p)
 		if t != null:
@@ -58,13 +59,13 @@ func _ready() -> void:
 	_next_in = randf_range(0.08, 0.18)
 
 func _make_fallback_flame() -> Texture2D:
-	var img := Image.create(10, 14, false, Image.FORMAT_RGBA8)
+	var img := Image.create(12, 18, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for y in range(6, 14):
-		for x in range(3, 7):
+	for y in range(8, 18):
+		for x in range(3, 9):
 			img.set_pixel(x, y, Color(1, 0.6, 0.15, 1))
-	for y in range(9, 14):
-		for x in range(4, 6):
+	for y in range(12, 18):
+		for x in range(5, 7):
 			img.set_pixel(x, y, Color(1, 0.85, 0.3, 1))
 	return ImageTexture.create_from_image(img)
 

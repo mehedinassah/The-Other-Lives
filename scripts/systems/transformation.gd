@@ -34,7 +34,7 @@ func _ready() -> void:
 	identities.append(_build_arash())
 
 func _build_arash() -> Resource:
-	var data: Resource = load("res://scripts/identities/identity_data.gd").new()
+	var data: IdentityData = IdentityData.new()
 	data.id = "arash"
 	data.display_name = "Arash"
 	data.tint = Color(0.3, 0.8, 1, 1)
@@ -51,6 +51,17 @@ func _build_arash() -> Resource:
 	data.walk_a_texture = load("res://assets/sprites/hero/arash_walk_a.png")
 	data.walk_b_texture = load("res://assets/sprites/hero/arash_walk_b.png")
 	data.attack_texture = load("res://assets/sprites/hero/arash_attack.png")
+	# Full Arash frame sets (electric-blue recolour of the cleaned hero
+	# frames), so no state flickers back to the navy hero while transformed.
+	data.idle_frames = [load("res://assets/sprites/hero/arash_idle.png"), load("res://assets/sprites/hero/arash_idle_2.png"), load("res://assets/sprites/hero/arash_idle_3.png"), load("res://assets/sprites/hero/arash_idle_4.png"), load("res://assets/sprites/hero/arash_idle_5.png"), load("res://assets/sprites/hero/arash_idle_6.png")]
+	data.walk_frames = [load("res://assets/sprites/hero/arash_walk_a.png"), load("res://assets/sprites/hero/arash_walk_2.png"), load("res://assets/sprites/hero/arash_walk_b.png"), load("res://assets/sprites/hero/arash_walk_4.png"), load("res://assets/sprites/hero/arash_walk_5.png"), load("res://assets/sprites/hero/arash_walk_6.png")]
+	data.run_frames = [load("res://assets/sprites/hero/arash_run_1.png"), load("res://assets/sprites/hero/arash_run_2.png"), load("res://assets/sprites/hero/arash_run_3.png"), load("res://assets/sprites/hero/arash_run_4.png"), load("res://assets/sprites/hero/arash_run_5.png"), load("res://assets/sprites/hero/arash_run_6.png")]
+	data.jump_texture = load("res://assets/sprites/hero/arash_jump.png")
+	data.fall_texture = load("res://assets/sprites/hero/arash_fall.png")
+	data.hurt_texture = load("res://assets/sprites/hero/arash_hurt.png")
+	data.dead_texture = load("res://assets/sprites/hero/arash_dead.png")
+	data.dodge_texture = load("res://assets/sprites/hero/arash_dodge.png")
+	data.crouch_texture = load("res://assets/sprites/hero/arash_crouch.png")
 	return data
 
 func get_identity(id: String) -> Resource:
