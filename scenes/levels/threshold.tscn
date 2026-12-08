@@ -1,4 +1,4 @@
-[gd_scene load_steps=135 format=3]
+[gd_scene load_steps=140 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -77,6 +77,12 @@
 [ext_resource type="PackedScene" path="res://scenes/traversal/climbable.tscn" id="82_climbable"]
 
 [ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/tower_stone_tall.png" id="83_towertall"]
+
+[ext_resource type="PackedScene" path="res://scenes/traversal/drop_through_platform.tscn" id="84_dropthrough"]
+
+[ext_resource type="Script" path="res://scripts/puzzles/bridge_puzzle.gd" id="85_bridgepuzzle"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall.png" id="86_crackedwall"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -186,7 +192,13 @@ size = Vector2(350, 64)
 size = Vector2(1340, 64)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floorC_7"]
-size = Vector2(1400, 64)
+size = Vector2(760, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floorC_7R"]
+size = Vector2(560, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_led_c1"]
+size = Vector2(2000, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floorC_8"]
 size = Vector2(600, 64)
@@ -2731,7 +2743,7 @@ ledge_left = 27000.0
 ledge_right = 27200.0
 
 [node name="ArcherC1" parent="." instance=ExtResource("46_archer")]
-position = Vector2(35250, 130)
+position = Vector2(35250, 122)
 ledge_left = 35170.0
 ledge_right = 35330.0
 
@@ -3249,16 +3261,94 @@ texture_filter = 0
 texture = ExtResource("29_ground")
 
 [node name="FloorC7" type="StaticBody2D" parent="."]
-position = Vector2(35700.0, 232)
+position = Vector2(35380.0, 232)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FloorC7"]
 shape = SubResource("RectangleShape2D_floorC_7")
 
 [node name="Visual" type="Sprite2D" parent="FloorC7"]
 region_enabled = true
-region_rect = Rect2(440, 0, 1400, 64)
+region_rect = Rect2(440, 0, 760, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
+
+[node name="FloorC7B" type="StaticBody2D" parent="."]
+position = Vector2(36120.0, 232)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloorC7B"]
+shape = SubResource("RectangleShape2D_floorC_7R")
+
+[node name="Visual" type="Sprite2D" parent="FloorC7B"]
+region_enabled = true
+region_rect = Rect2(1200, 0, 560, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="LedgeC1" type="StaticBody2D" parent="."]
+position = Vector2(34000, 124)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LedgeC1"]
+shape = SubResource("RectangleShape2D_led_c1")
+
+[node name="Visual" type="Sprite2D" parent="LedgeC1"]
+region_enabled = true
+region_rect = Rect2(0, 0, 2000, 24)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="ChainC2" parent="." instance=ExtResource("82_climbable")]
+position = Vector2(32960, 232)
+climb_type = 1
+climb_length = 288.0
+climb_width = 48.0
+climb_speed = 110.0
+top_dismount_offset = Vector2(80, 24)
+bottom_dismount_offset = Vector2(0, 0)
+sway_amount_deg = 3.0
+sway_speed = 1.2
+
+[node name="ChainC1" parent="." instance=ExtResource("82_climbable")]
+position = Vector2(35800, 416)
+climb_type = 1
+climb_length = 480.0
+climb_width = 48.0
+climb_speed = 110.0
+top_dismount_offset = Vector2(48, 24)
+bottom_dismount_offset = Vector2(0, 0)
+sway_amount_deg = 3.0
+sway_speed = 1.2
+
+[node name="PlatformC1" parent="." instance=ExtResource("84_dropthrough")]
+position = Vector2(35700, 430)
+platform_width = 180.0
+platform_color = Color(0.45, 0.47, 0.55, 1)
+
+[node name="SpikeTrapC1" parent="." instance=ExtResource("54_spike")]
+position = Vector2(34800, 656)
+
+[node name="ChainBracketC1" type="Sprite2D" parent="."]
+position = Vector2(35848, 208)
+scale = Vector2(3, 2)
+texture_filter = 0
+texture = ExtResource("74_irongate")
+
+[node name="ChainBracketC2" type="Sprite2D" parent="."]
+position = Vector2(33008, 120)
+scale = Vector2(3, 2)
+texture_filter = 0
+texture = ExtResource("74_irongate")
+
+[node name="RubbleC1" type="Sprite2D" parent="."]
+position = Vector2(35920, 624)
+rotation = 0.15
+texture_filter = 0
+texture = ExtResource("86_crackedwall")
+
+[node name="RubbleC2" type="Sprite2D" parent="."]
+position = Vector2(35968, 624)
+rotation = -0.2
+texture_filter = 0
+texture = ExtResource("86_crackedwall")
 
 [node name="FloorC8" type="StaticBody2D" parent="."]
 position = Vector2(35900.0, 88)
@@ -3451,7 +3541,7 @@ texture_filter = 0
 texture = ExtResource("30_platform")
 
 [node name="PlatCa" type="StaticBody2D" parent="."]
-position = Vector2(35250, 142)
+position = Vector2(35250, 134)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatCa"]
 shape = SubResource("RectangleShape2D_platform")
@@ -3586,7 +3676,7 @@ patrol_y = 506.0
 
 [node name="FlyerC2" parent="." instance=ExtResource("56_flyer")]
 position = Vector2(33450, 226)
-patrol_left = 33300.0
+patrol_left = 32900.0
 patrol_right = 33600.0
 patrol_y = 226.0
 
@@ -3713,6 +3803,7 @@ plank_spacing = 55.0
 [node name="BridgePuzzle" type="StaticBody2D" parent="."]
 position = Vector2(38500, 142)
 visible = false
+script = ExtResource("85_bridgepuzzle")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BridgePuzzle"]
 disabled = true
