@@ -28,6 +28,12 @@ var stay_open: bool = false
 
 var _open_timer: float = 0.0
 var _raise_amount: float = 0.0
+# Issue 3 (2026-12-08): tall gates. The sprite's closed position is no
+# longer assumed to be -48: instances may override Visual's position
+# (taller gate = sprite centre further up). _ready records the actual
+# closed position and every move is relative to it, so the stock
+# 96px gate (base -48) behaves exactly as before.
+var _sprite_base_y: float = -48.0
 
 @onready var sprite: Sprite2D = $Visual
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -35,6 +41,8 @@ var _raise_amount: float = 0.0
 
 func _ready() -> void:
 	add_to_group("resettable")
+	if sprite != null:
+		_sprite_base_y = sprite.position.y
 	# Fallback texture if the scene was built without one.
 	if sprite != null and sprite.texture == null:
 		var tex: Texture2D = load("res://assets/sprites/hazards/portcullis.png")
@@ -73,7 +81,7 @@ func reset_to_initial() -> void:
 		if collision_shape != null:
 			collision_shape.set_deferred("disabled", false)
 	if sprite != null:
-		sprite.position.y = -48.0 - raise_height * _raise_amount
+		sprite.position.y = _sprite_base_y - raise_height * _raise_amount
 
 func _sfx() -> Node:
 	return get_tree().get_first_node_in_group("sfx")
@@ -122,7 +130,7 @@ func _physics_process(delta: float) -> void:
 				is_open = false
 				collision_shape.set_deferred("disabled", false)
 	if sprite != null:
-		sprite.position.y = -48.0 - raise_height * _raise_amount
+		sprite.position.y = _sprite_base_y - raise_height * _raise_amount
 
 func _try_close() -> void:
 	# Never lower the gate onto the player: if they are still under

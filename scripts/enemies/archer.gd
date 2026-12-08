@@ -336,13 +336,11 @@ func _fire() -> void:
 		sfx.play_bow_twang()
 	_set_state(State.RECOVER, fire_cooldown)
 
-func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false, reflected: bool = false) -> void:
+func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false) -> void:
 	if state == State.DEFEATED:
 		return
-	# Stunned: vulnerable, double damage (same rule as the swordsman)
-	# — except for a reflected arrow, which always deals a flat 1
-	# (the player's chosen rule).
-	if state == State.STUNNED and not reflected:
+	# Stunned: vulnerable, double damage (same rule as the swordsman).
+	if state == State.STUNNED:
 		amount *= 2
 	health -= amount
 	_update_hp_label()

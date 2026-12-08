@@ -70,6 +70,9 @@
 [ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_cauldron_recolored.png" id="77_cauldron"]
 [ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_chair_throne.png" id="78_throne"]
 [ext_resource type="Texture2D" path="res://assets/environments/threshold/decorations/haunted_table_long.png" id="79_table"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/portcullis_tall.png" id="80_porttall"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall_tall.png" id="81_walltall"]
+[ext_resource type="Script" path="res://scripts/levels/parallax_vertical.gd" id="82_parallaxv"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -235,17 +238,17 @@ size = Vector2(2000, 64)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_arenaTall"]
 size = Vector2(64, 200)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_portB_header"]
-size = Vector2(64, 64)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portB_tall"]
+size = Vector2(64, 222)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_portH_header"]
-size = Vector2(64, 144)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portH_tall"]
+size = Vector2(64, 252)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallH_header"]
-size = Vector2(64, 176)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallH_tall"]
+size = Vector2(64, 240)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallB_header"]
-size = Vector2(632, 88)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dwallB_tall"]
+size = Vector2(64, 368)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gateTrigger"]
 size = Vector2(96, 200)
@@ -253,6 +256,7 @@ size = Vector2(96, 200)
 [node name="Threshold" type="Node2D"]
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+script = ExtResource("82_parallaxv")
 
 [node name="SkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
 motion_scale = Vector2(0, 0)
@@ -2521,18 +2525,13 @@ position = Vector2(26900, 656)
 [node name="DestructibleWallB" parent="." instance=ExtResource("50_dwall")]
 position = Vector2(18200, 656)
 
-[node name="DestructibleWallBHeader" type="StaticBody2D" parent="."]
-position = Vector2(18484, 484)
+[node name="CollisionShape2D" parent="DestructibleWallB"]
+position = Vector2(0, -184)
+shape = SubResource("RectangleShape2D_dwallB_tall")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DestructibleWallBHeader"]
-shape = SubResource("RectangleShape2D_dwallB_header")
-
-[node name="Visual" type="Sprite2D" parent="DestructibleWallBHeader"]
-region_enabled = true
-region_rect = Rect2(0, 0, 632, 64)
-scale = Vector2(1, 1.375)
-texture_filter = 0
-texture = ExtResource("29_ground")
+[node name="Visual" parent="DestructibleWallB"]
+position = Vector2(0, -184)
+texture = ExtResource("81_walltall")
 
 [node name="SpikeTrapB" parent="." instance=ExtResource("54_spike")]
 position = Vector2(21200, 656)
@@ -2545,17 +2544,15 @@ portcullis_path = NodePath("../PortcullisB")
 position = Vector2(26100, 656)
 open_time = 3.0
 
-[node name="PortcullisBHeader" type="StaticBody2D" parent="."]
-position = Vector2(26100, 528)
+[node name="CollisionShape2D" parent="PortcullisB"]
+position = Vector2(0, -111)
+shape = SubResource("RectangleShape2D_portB_tall")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PortcullisBHeader"]
-shape = SubResource("RectangleShape2D_portB_header")
-
-[node name="Visual" type="Sprite2D" parent="PortcullisBHeader"]
+[node name="Visual" parent="PortcullisB"]
+position = Vector2(0, -111)
 region_enabled = true
-region_rect = Rect2(0, 0, 64, 64)
-texture_filter = 0
-texture = ExtResource("29_ground")
+region_rect = Rect2(0, 30, 64, 222)
+texture = ExtResource("80_porttall")
 
 [node name="StalactiteB" parent="." instance=ExtResource("55_stal")]
 position = Vector2(15600, 462)
@@ -2567,16 +2564,15 @@ position = Vector2(21500, 432)
 [node name="DestructibleWallHigh" parent="." instance=ExtResource("50_dwall")]
 position = Vector2(21600, 432)
 
-[node name="DestructibleWallHighHeader" type="StaticBody2D" parent="."]
-position = Vector2(21600, 280)
+[node name="CollisionShape2D" parent="DestructibleWallHigh"]
+position = Vector2(0, -120)
+shape = SubResource("RectangleShape2D_dwallH_tall")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DestructibleWallHighHeader"]
-shape = SubResource("RectangleShape2D_dwallH_header")
-
-[node name="Visual" type="Sprite2D" parent="DestructibleWallHighHeader"]
-scale = Vector2(0.56, 0.93)
-texture_filter = 0
-texture = ExtResource("27_column")
+[node name="Visual" parent="DestructibleWallHigh"]
+position = Vector2(0, -120)
+region_enabled = true
+region_rect = Rect2(0, 128, 64, 240)
+texture = ExtResource("81_walltall")
 
 [node name="SpikeTrapHigh" parent="." instance=ExtResource("54_spike")]
 position = Vector2(24600, 432)
@@ -2616,16 +2612,13 @@ portcullis_path = NodePath("../PortcullisHigh")
 position = Vector2(26500, 432)
 open_time = 3.0
 
-[node name="PortcullisHighHeader" type="StaticBody2D" parent="."]
-position = Vector2(26500, 264)
+[node name="CollisionShape2D" parent="PortcullisHigh"]
+position = Vector2(0, -126)
+shape = SubResource("RectangleShape2D_portH_tall")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PortcullisHighHeader"]
-shape = SubResource("RectangleShape2D_portH_header")
-
-[node name="Visual" type="Sprite2D" parent="PortcullisHighHeader"]
-scale = Vector2(0.56, 0.76)
-texture_filter = 0
-texture = ExtResource("27_column")
+[node name="Visual" parent="PortcullisHigh"]
+position = Vector2(0, -126)
+texture = ExtResource("80_porttall")
 
 [node name="RunePuzzle" parent="." instance=ExtResource("51_rune")]
 position = Vector2(24000, 656)

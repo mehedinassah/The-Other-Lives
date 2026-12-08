@@ -28,6 +28,15 @@ class_name FightCamera
 @export var level_width: float = 1280.0
 @export var base_zoom: float = 1.5
 
+# ISSUE 1 (2026-12-08): boss-fight framing offset (world px, 0 outside the
+# fight). The Gate Hound sets this per phase (gate_hound.gd
+# PHASE_CAM_Y_OFFSET) so the camera centres above the arena floor and the
+# enlarged head stays below the boss health bar and inside the viewport.
+# It is added to the follow target BEFORE the level clamp, so it can never
+# push the camera out of the level — a jumping player only moves the
+# camera up, never the boss off the bottom of the screen.
+var boss_frame_y_offset: float = 0.0
+
 var _shake_strength: float = 0.0
 var _shake_timer: float = 0.0
 var _base_position: Vector2 = Vector2(640, 360)
@@ -65,7 +74,7 @@ func _process(delta: float) -> void:
 	# at zoom 1.0) shows view edges at -420 (top) and 720 (bottom);
 	# preserve those edges at any zoom so the camera still follows the
 	# climb and frames the floor instead of showing void below it.
-	target.y = clampf(target.y, -420.0 + half_h, 720.0 - half_h)
+	target.y = clampf(target.y + boss_frame_y_offset, -420.0 + half_h, 720.0 - half_h)
 	_base_position = _base_position.lerp(target, clampf(delta * 3.0, 0.0, 1.0))
 	position = _base_position
 	# Shake: random offset that decays.

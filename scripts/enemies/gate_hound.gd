@@ -96,6 +96,21 @@ const SLAM_WAVE_DAMAGE := 1
 # the max_health export; the fight-duration test measures it.
 
 const PHASE_SIZE = [1.0, 1.35, 1.75]
+# ISSUE 1 (2026-12-08): per-phase camera framing offsets (world px, added
+# to the camera's follow target Y while the fight runs; see camera.gd
+# boss_frame_y_offset — the level clamp still applies, so a jumping player
+# can only push the camera UP, never the boss off the bottom). The phase
+# zooms (1.5/1.35/1.2) alone cannot fit the head: the central head's top
+# sits at ~-300 world px in Phase 3 while the camera sits at the player's
+# floor y=130, so at zoom 1.2 it rendered at ~-156 screen px (measured
+# baseline, head cut off above the viewport and behind the health bar).
+# These offsets frame the boss instead: the camera centres 84/145/230px
+# above the floor, putting the worst head top (full-size roar) at ~120
+# screen px — below the health bar's frame bottom (86) with ~34px to
+# spare, and inside the viewport in every phase, roars included. Set at
+# fight start / phase change (BEFORE the roar, so the camera is already
+# travelling when the head rises), cleared on death / reset.
+const PHASE_CAM_Y_OFFSET = [-84.0, -147.0, -230.0]
 const PHASE_SPEED = [60.0, 85.0, 110.0]
 const PHASE_PAUSE = [1.5, 1.1, 0.7]
 const PHASE_RAGE = [0.0, 0.55, 1.0]
@@ -305,6 +320,7 @@ func start_fight() -> void:
 		return
 	var token := _fight_token
 	state = State.INTRO
+	_set_boss_cam_offset(phase_idx)  # ISSUE 1: frame the boss before the roar
 	if health_bar_scene:
 		_bar = health_bar_scene.instantiate()
 		get_tree().current_scene.add_child(_bar)
@@ -1007,6 +1023,7 @@ func _phase_transition() -> void:
 	_clear_hazards()
 	velocity = Vector2.ZERO
 	phase_idx += 1
+	_set_boss_cam_offset(phase_idx)  # ISSUE 1: new phase's framing, before the roar
 	phase_changed.emit(phase_idx + 1)
 	var arena := _arena()
 	if arena != null and arena.has_method("notify_phase_change"):
@@ -1195,6 +1212,14 @@ func _camera_shake(strength: float, duration: float) -> void:
 	if cam != null and cam.has_method("shake"):
 		cam.shake(strength, duration)
 
+func _set_boss_cam_offset(phase: int) -> void:
+	# ISSUE 1: frame the boss for this phase (camera.gd applies it to the
+	# follow target, clamped to the level). Guarded like the base_zoom
+	# reads below, so a camera without the property is left alone.
+	var cam := get_viewport().get_camera_2d()
+	if cam != null and "boss_frame_y_offset" in cam:
+		cam.boss_frame_y_offset = PHASE_CAM_Y_OFFSET[clampi(phase, 0, 2)]
+
 func _restore_camera_zoom() -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
@@ -1206,6 +1231,10 @@ func _restore_camera_zoom() -> void:
 		# Bound to the CAMERA, not the boss: _die() calls this right
 		# before queue_free(), and a boss-bound tween would die with it.
 		cam.create_tween().tween_property(cam, "zoom", Vector2(base, base), 0.5)
+		# ISSUE 1: the fight is over, so the framing offset goes back
+		# to 0 with the zoom (the camera lerps back to the player).
+		if "boss_frame_y_offset" in cam:
+			cam.boss_frame_y_offset = 0.0
 
 func _arena() -> Node:
 	return get_tree().get_first_node_in_group("boss_arena")
