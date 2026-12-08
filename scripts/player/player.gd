@@ -43,16 +43,18 @@ class_name Player
 #   dmg 1 per swing / dmg 2 for the heavy finisher (enemy HP 4, boss 24).
 #   The finisher keeps the 3x knockback, hit-stop and shake instead.
 #
-# Animation TODO slots (no new art files were added; missing sets are
-# faked procedurally — see _play_anim):
-#   dash_forward: TODO 4-frame low lunge — now RUN frames + stretch.
-#   dash_back:    TODO 4-frame hop/slide — now DODGE texture + stretch.
-#   attack_3:     TODO 6-7 frame overhead slam — now ATTACK2 frames +
+# Animation frames (Batch 4 item 1, 2026-12-08): dedicated dash / spin /
+# block sets now exist as real frames (assets/sprites/hero/dash_*,
+# spin_*, block_*). The procedural fallbacks they replace:
+#   dash_forward: was RUN frames + stretch.
+#   dash_back:    was DODGE texture + stretch.
+#   block_start / block_hold / block_end: was idle frame + shield
+#                 materialize/flicker/dissolve tweens (tweens kept;
+#                 the frames replace the idle pose, not the shield).
+#   spin_attack:  was ATTACK2 frames + a 360 rotation tween. The tween
+#                 is GONE now — the 4 spin frames carry the rotation.
+#   attack_3:     TODO 6-7 frame overhead slam — still ATTACK2 frames +
 #                 ground shockwave VFX + stronger hit-stop/shake.
-#   block_start / block_hold / block_end: TODO — now idle frame + shield
-#                 materialize/flicker/dissolve tweens.
-#   spin_attack:  TODO 6-8 frame 360 spin — now ATTACK2 frames + a 360
-#                 rotation tween + circular slash VFX.
 #   hurt: HURT_TEX (exists). idle/walk/run/attack_1/attack_2/jump/fall/
 #   crouch/dead all exist as hero frames.
 
@@ -128,6 +130,31 @@ const CROUCH_TEX: Texture2D = preload("res://assets/sprites/hero/crouch.png")
 const DODGE_TEX: Texture2D = preload("res://assets/sprites/hero/dodge.png")
 const HURT_TEX: Texture2D = preload("res://assets/sprites/hero/hurt.png")
 const DEAD_TEX: Texture2D = preload("res://assets/sprites/hero/dead.png")
+# Batch 4 item 1 — dash / spin / block frames. Dash forward is 3 frames
+# (launch / the existing dive pose / recovery stride); dash back is 2
+# (hop / slide-land); spin is 4 (blade right / up / left / low — one
+# full turn); block is 3 single poses (raise / hold / parry flash).
+# Arash variants live in the same folder (arash_*) and are wired through
+# IdentityData (dash_forward_frames / dash_back_frames / spin_frames /
+# block_*_texture), so a transformed Arash never falls back to navy.
+const DASH_FORWARD_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/dash_forward_1.png"),
+	preload("res://assets/sprites/hero/dodge.png"),
+	preload("res://assets/sprites/hero/dash_forward_3.png"),
+]
+const DASH_BACK_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/dash_back_1.png"),
+	preload("res://assets/sprites/hero/dash_back_2.png"),
+]
+const SPIN_FRAMES: Array[Texture2D] = [
+	preload("res://assets/sprites/hero/spin_1.png"),
+	preload("res://assets/sprites/hero/spin_2.png"),
+	preload("res://assets/sprites/hero/spin_3.png"),
+	preload("res://assets/sprites/hero/spin_4.png"),
+]
+const BLOCK_START_TEX: Texture2D = preload("res://assets/sprites/hero/block_start.png")
+const BLOCK_HOLD_TEX: Texture2D = preload("res://assets/sprites/hero/block_hold.png")
+const BLOCK_PARRY_TEX: Texture2D = preload("res://assets/sprites/hero/block_parry.png")
 # Backwards-compatible names used by the old animation code.
 const IDLE_TEX: Texture2D = preload("res://assets/sprites/hero/idle_1.png")
 const WALK_A_TEX: Texture2D = preload("res://assets/sprites/hero/walk_1.png")
@@ -185,6 +212,7 @@ var _block_timer: float = 1.0
 var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
 var _parry_timer: float = 0.0
+var _block_start_timer: float = 0.0
 var _parry_label_timer: float = 0.0
 var _block_damage_accum: float = 0.0
 var _anim_timer: float = 0.0
@@ -200,7 +228,6 @@ var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 var _squash_scale: Vector2 = Vector2.ONE
 var _squash_tween: Tween = null
-var _spin_tween: Tween = null
 # Code-created nodes (keeps the .tscn diff at zero — the Player subtree in
 # player.tscn / threshold.tscn is untouched).
 var _cape_anchor: Marker2D = null
@@ -348,6 +375,8 @@ func _physics_process(delta: float) -> void:
 		_land_timer -= delta
 	if _parry_timer > 0.0:
 		_parry_timer -= delta
+	if _block_start_timer > 0.0:
+		_block_start_timer -= delta
 	if _parry_label_timer > 0.0:
 		_parry_label_timer -= delta
 		if _parry_label_timer <= 0.0:
@@ -558,6 +587,12 @@ func _identity_texture(kind: String) -> Texture2D:
 				return identity.dodge_texture
 			if kind == "crouch" and identity.crouch_texture != null:
 				return identity.crouch_texture
+			if kind == "block_start" and identity.block_start_texture != null:
+				return identity.block_start_texture
+			if kind == "block_hold" and identity.block_hold_texture != null:
+				return identity.block_hold_texture
+			if kind == "block_parry" and identity.block_parry_texture != null:
+				return identity.block_parry_texture
 	return null
 
 func _frames_for(kind: String, hero_frames: Array) -> Array:
@@ -622,23 +657,19 @@ func _update_animation(delta: float) -> void:
 		return
 	sprite.scale = Vector2(facing, 1.0) * _squash_scale
 	# Run lean: a slight forward tilt while running (not during a spin,
-	# where the rotation tween owns the sprite).
+	# where the spin frames carry the turn and rotation stays 0).
 	if not is_spinning:
 		sprite.rotation = 0.06 * facing if _is_running and is_on_floor() else 0.0
 	if is_dashing:
 		if _dash_forward:
-			_play_frames(_frames_for("run", RUN_FRAMES), 0.05, delta, "dash_forward")
+			_play_frames(_frames_for("dash_forward", DASH_FORWARD_FRAMES), 0.05, delta, "dash_forward")
 		else:
-			sprite.texture = _identity_texture("dodge") if _identity_texture("dodge") != null else DODGE_TEX
-			_anim_name = "dash_back"
+			_play_frames(_frames_for("dash_back", DASH_BACK_FRAMES), 0.06, delta, "dash_back")
 	elif is_spinning:
-		# Transformed spin shows the identity attack pose (same static
-		# treatment as a transformed attack); base form keeps the swing.
-		if _is_transformed() and _identity_texture("attack") != null:
-			sprite.texture = _identity_texture("attack")
-			_anim_name = "spin_attack"
-		else:
-			_play_frames(ATTACK2_FRAMES, 0.055, delta, "spin_attack")
+		# The 4 spin frames carry the rotation (blade right / up / left /
+		# low); the old 360 rotation tween is gone — it would double the
+		# turn. _frames_for gives Arash its own set while transformed.
+		_play_frames(_frames_for("spin", SPIN_FRAMES), 0.055, delta, "spin_attack")
 	elif _attack_timer > 0.0:
 		if _is_transformed():
 			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
@@ -649,7 +680,17 @@ func _update_animation(delta: float) -> void:
 	elif _flash_timer > 0.0:
 		sprite.texture = _identity_texture("hurt") if _identity_texture("hurt") != null else HURT_TEX
 	elif is_blocking:
-		sprite.texture = _identity_texture("idle") if _identity_texture("idle") != null else IDLE_FRAMES[0]
+		# Block poses, in order: the raise (first 0.1s of the block),
+		# then the parry flash pose while the 0.18s parry window is open,
+		# then the braced hold. The shield sprite (block_visual) still
+		# materializes/flickers over the top — the frames are the body,
+		# not the shield.
+		if _block_start_timer > 0.0:
+			sprite.texture = _identity_texture("block_start") if _identity_texture("block_start") != null else BLOCK_START_TEX
+		elif _parry_timer > 0.0:
+			sprite.texture = _identity_texture("block_parry") if _identity_texture("block_parry") != null else BLOCK_PARRY_TEX
+		else:
+			sprite.texture = _identity_texture("block_hold") if _identity_texture("block_hold") != null else BLOCK_HOLD_TEX
 	elif is_crouching:
 		sprite.texture = _identity_texture("crouch") if _identity_texture("crouch") != null else CROUCH_TEX
 	elif not is_on_floor():
@@ -733,6 +774,11 @@ func _start_dash() -> void:
 	_invuln_timer = dash_iframes
 	_ghost_timer = 0.0
 	_attack_queued = false
+	# Start the dash frames at frame 0 (the launch pose). _play_frames
+	# only resets on an anim NAME change, and a second forward dash
+	# would otherwise resume mid-cycle.
+	_anim_name = ""
+	_anim_frame = 0
 	_squash(Vector2(1.35, 0.75), 0.12)
 	_set_enemies_passable(true)
 	_spawn_dust()
@@ -917,6 +963,10 @@ func _start_spin() -> void:
 	_spin_rehit_timer = 0.0
 	_hit_bodies.clear()
 	_attack_queued = false
+	# Start the spin frames at frame 0 (blade right). Same reset as the
+	# dash: consecutive spins must not resume mid-cycle.
+	_anim_name = ""
+	_anim_frame = 0
 	velocity.x = 110.0 * facing
 	# Circular hitbox: the sword area recentres on the player and grows.
 	sword_area.position = Vector2(0, -24)
@@ -930,18 +980,12 @@ func _start_spin() -> void:
 		_cape.impulse(Vector2(facing * -6, -3))
 	if _sash != null and _sash.has_method("impulse"):
 		_sash.impulse(Vector2(facing * -6, -3))
-	# 360 spin of the sprite (faked — no spin frames exist yet).
-	# TODO(artist): real spin_attack frames, then drop this tween.
-	if _spin_tween != null and _spin_tween.is_valid():
-		_spin_tween.kill()
-	sprite.rotation = 0.0
-	_spin_tween = create_tween()
-	_spin_tween.tween_property(sprite, "rotation", TAU * facing, spin_duration).set_trans(Tween.TRANS_LINEAR)
+	# No rotation tween here any more: the 4 real spin frames carry the
+	# 360 turn (Batch 4 item 1). The old tween double-turned the sprite
+	# once frames existed, so it was removed, not kept as a fallback.
 
 func _end_spin() -> void:
 	is_spinning = false
-	if _spin_tween != null and _spin_tween.is_valid():
-		_spin_tween.kill()
 	sprite.rotation = 0.0
 	sword_area.monitoring = false
 	sword_visual.visible = false
@@ -965,6 +1009,8 @@ func _spin_recheck_overlaps() -> void:
 # ---------------- Block visuals ----------------
 func _block_start_fx() -> void:
 	# Shield materializes: scale up from 0.6 + fade in (block_start fake).
+	# Also starts the 0.1s raise pose (block_start frame) in the anim driver.
+	_block_start_timer = 0.1
 	block_visual.scale = Vector2(0.6, 0.6)
 	block_visual.modulate = Color(1, 1, 1, 0.0)
 	var tw := create_tween()

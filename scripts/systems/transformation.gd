@@ -62,6 +62,14 @@ func _build_arash() -> Resource:
 	data.dead_texture = load("res://assets/sprites/hero/arash_dead.png")
 	data.dodge_texture = load("res://assets/sprites/hero/arash_dodge.png")
 	data.crouch_texture = load("res://assets/sprites/hero/arash_crouch.png")
+	# Batch 4 item 1 — Arash dash / spin / block sets (electric-blue
+	# recolour of the new hero frames, same mapping as Batch 1).
+	data.dash_forward_frames = [load("res://assets/sprites/hero/arash_dash_forward_1.png"), load("res://assets/sprites/hero/arash_dodge.png"), load("res://assets/sprites/hero/arash_dash_forward_3.png")]
+	data.dash_back_frames = [load("res://assets/sprites/hero/arash_dash_back_1.png"), load("res://assets/sprites/hero/arash_dash_back_2.png")]
+	data.spin_frames = [load("res://assets/sprites/hero/arash_spin_1.png"), load("res://assets/sprites/hero/arash_spin_2.png"), load("res://assets/sprites/hero/arash_spin_3.png"), load("res://assets/sprites/hero/arash_spin_4.png")]
+	data.block_start_texture = load("res://assets/sprites/hero/arash_block_start.png")
+	data.block_hold_texture = load("res://assets/sprites/hero/arash_block_hold.png")
+	data.block_parry_texture = load("res://assets/sprites/hero/arash_block_parry.png")
 	return data
 
 func get_identity(id: String) -> Resource:

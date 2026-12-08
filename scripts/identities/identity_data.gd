@@ -39,3 +39,11 @@ class_name IdentityData
 @export var dead_texture: Texture2D = null
 @export var dodge_texture: Texture2D = null
 @export var crouch_texture: Texture2D = null
+# Batch 4 item 1 — dash / spin / block sets, so a transformed identity
+# never falls back to the navy hero in those states either.
+@export var dash_forward_frames: Array[Texture2D] = []
+@export var dash_back_frames: Array[Texture2D] = []
+@export var spin_frames: Array[Texture2D] = []
+@export var block_start_texture: Texture2D = null
+@export var block_hold_texture: Texture2D = null
+@export var block_parry_texture: Texture2D = null

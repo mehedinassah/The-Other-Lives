@@ -18,9 +18,9 @@ const DUST_COLOR := Color(0.78, 0.75, 0.69) # warm grey dust
 const ASH_COLOR := Color(0.42, 0.42, 0.45)  # dark ash
 const MOTE_COLOR := Color(0.72, 0.78, 1.0)  # pale blue-violet mote
 
-@export var dust_count: int = 20
-@export var ash_count: int = 18
-@export var mote_count: int = 14
+@export var dust_count: int = 24
+@export var ash_count: int = 22
+@export var mote_count: int = 17
 
 # Concentration zones (world-space rects) around the ruined architecture.
 # Zone A first (original set), then the Batch 2 Zone B/C dressing props
@@ -101,7 +101,7 @@ func _configure(p: Dictionary, first: bool) -> void:
 		# Mostly horizontal drift, occasionally rising gently.
 		p["vel"] = Vector2(randf_range(-14.0, 14.0), randf_range(-3.0, 2.0))
 		p["max_life"] = randf_range(12.0, 20.0)
-		p["base_alpha"] = randf_range(0.45, 0.65)
+		p["base_alpha"] = randf_range(0.55, 0.75)
 		s.texture = _tex_dot if randf() < 0.5 else _tex_chunk
 		s.scale = Vector2.ONE
 		s.modulate = Color(DUST_COLOR, float(p["base_alpha"]))
@@ -109,7 +109,7 @@ func _configure(p: Dictionary, first: bool) -> void:
 		# Falls slowly with a wide lazy sideways wander.
 		p["vel"] = Vector2(randf_range(-6.0, 6.0), randf_range(6.0, 12.0))
 		p["max_life"] = randf_range(10.0, 18.0)
-		p["base_alpha"] = randf_range(0.4, 0.6)
+		p["base_alpha"] = randf_range(0.5, 0.7)
 		p["sway_amp"] = randf_range(10.0, 18.0)
 		p["sway_speed"] = randf_range(0.6, 1.2)
 		s.texture = _tex_chunk
@@ -118,7 +118,7 @@ func _configure(p: Dictionary, first: bool) -> void:
 	else: # mote: rises gently in lazy loops, pulsing
 		p["vel"] = Vector2(randf_range(-3.0, 3.0), randf_range(-6.0, -3.0))
 		p["max_life"] = randf_range(14.0, 22.0)
-		p["base_alpha"] = randf_range(0.55, 0.8)
+		p["base_alpha"] = randf_range(0.65, 0.9)
 		p["sway_amp"] = randf_range(4.0, 8.0)
 		p["sway_speed"] = randf_range(0.8, 1.6)
 		s.texture = _tex_cross

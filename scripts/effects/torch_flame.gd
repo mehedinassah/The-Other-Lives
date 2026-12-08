@@ -10,9 +10,9 @@ class_name TorchFlame
 # above the base. If a flame texture fails to load, a code-generated flame
 # is used instead, so a missing file can never kill the scene.
 
-@export var flame_scale: float = 2.0
-@export var glow_scale: float = 2.5
-@export var glow_base_alpha: float = 0.9
+@export var flame_scale: float = 2.2
+@export var glow_scale: float = 3.0
+@export var glow_base_alpha: float = 0.95
 
 const FRAME_PATHS := [
 	"res://assets/environments/threshold/effects/flame_1.png",
@@ -46,8 +46,8 @@ func _ready() -> void:
 	_flame = Sprite2D.new()
 	_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_flame.scale = Vector2(flame_scale, flame_scale)
-	# Flame texture is 18px tall; centre it so its base sits at the origin.
-	_flame.position = Vector2(0, -9.0 * flame_scale)
+	# Flame texture is 22px tall; centre it so its base sits at the origin.
+	_flame.position = Vector2(0, -11.0 * flame_scale)
 	for p in FRAME_PATHS:
 		var t: Texture2D = load(p)
 		if t != null:
@@ -59,13 +59,13 @@ func _ready() -> void:
 	_next_in = randf_range(0.08, 0.18)
 
 func _make_fallback_flame() -> Texture2D:
-	var img := Image.create(12, 18, false, Image.FORMAT_RGBA8)
+	var img := Image.create(14, 22, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	for y in range(8, 18):
-		for x in range(3, 9):
+	for y in range(10, 22):
+		for x in range(3, 11):
 			img.set_pixel(x, y, Color(1, 0.6, 0.15, 1))
-	for y in range(12, 18):
-		for x in range(5, 7):
+	for y in range(15, 22):
+		for x in range(5, 9):
 			img.set_pixel(x, y, Color(1, 0.85, 0.3, 1))
 	return ImageTexture.create_from_image(img)
 
