@@ -24,7 +24,7 @@ class_name GateHound
 ## NOTES — prompt fixes carried over from guardian.gd (verified
 ## 2026-12-07, do not "fix back"):
 ##  * Player max HP is 5 (not 3), player damage is 1 / heavy 2.
-##    max_health 200 => ~3-4 min at ~1 landed hit/s (see _DPS note).
+##    max_health 67 => ~1-1.5 min at ~1 landed hit/s (see _DPS note).
 ##  * take_damage() takes FOUR args: the player's sword calls
 ##    body.take_damage(dmg, facing, heavy, launch). A 3-param version
 ##    would crash on the 4th argument.
@@ -45,7 +45,8 @@ class_name GateHound
 ##    tail chain any more (see _attack_tail).
 ##  * Camera shake goes through camera.gd's shake() (group "camera"),
 ##    never by tweening camera.offset (that fights camera.gd).
-##    Phase zoom tweens camera.zoom and is restored to (1,1) on
+##    Phase zoom tweens camera.zoom relative to the camera's base_zoom
+##    (1.5: phases 1.5 / 1.35 / 1.2) and is restored to base_zoom on
 ##    death / reset_fight().
 ##  * The prompt's _die() never spawned the chest and never called
 ##    arena.notify_defeated(). Both are here, chest with the old
@@ -60,7 +61,7 @@ signal defeated(gold_reward: int)
 enum State { DORMANT, INTRO, IDLE, CHASE, ATTACK, TRANSITION, STAGGER, DEAD }
 
 # ---------- Exports ----------
-@export var max_health := 200
+@export var max_health := 67  # was 200; user fix 2026-12-08: 1/3 HP (200/3 ~= 66.67)
 @export var gold_reward := 100
 @export var damage_scale := 1.0  # global multiplier for all boss damage
 @export var art_faces_left := false  # gate_hound art faces RIGHT
@@ -78,18 +79,20 @@ enum State { DORMANT, INTRO, IDLE, CHASE, ATTACK, TRANSITION, STAGGER, DEAD }
 @export var claw_swipe_deg := 45.0  # arm rotation at end of swipe
 
 # ---------- Balance (damage values fixed by the designer) ----------
-const BITE_DAMAGE := 2
-const CLAW_DAMAGE := 2
-const HOWL_DAMAGE := 2
-const TAIL_DAMAGE := 2
-const SLAM_DAMAGE := 3
-const SLAM_WAVE_DAMAGE := 2
+# User fix 2026-12-08: every boss attack deals exactly 1 damage per hit.
+const BITE_DAMAGE := 1
+const CLAW_DAMAGE := 1
+const HOWL_DAMAGE := 1
+const TAIL_DAMAGE := 1
+const SLAM_DAMAGE := 1
+const SLAM_WAVE_DAMAGE := 1
 
-# _DPS note (max_health = 200): the player lands ~0.7-1.2 hits/s in a
-# real fight (boss moves, attacks, player dodges), avg ~1.15 dmg per
-# landed hit (mostly 1, occasional heavy 2; parry staggers give 1.5x
-# windows). 200 / (1.0 * 1.15) ~= 175s; 200 / (0.7 * 1.15) ~= 250s.
-# Minus ~5s of invulnerable transitions => ~3-4 minutes. Retune via
+# _DPS note (max_health = 67, retuned 2026-12-08 from 200): the player
+# lands ~0.7-1.2 hits/s in a real fight (boss moves, attacks, player
+# dodges), avg ~1.15 dmg per landed hit (mostly 1, occasional heavy 2;
+# parry staggers give 1.5x windows). 67 / (1.0 * 1.15) ~= 58s;
+# 67 / (0.7 * 1.15) ~= 83s. Minus ~5s of invulnerable transitions
+# => ~1-1.5 minutes, ~1/3 of the old 200-HP fight. Retune via
 # the max_health export; the fight-duration test measures it.
 
 const PHASE_SIZE = [1.0, 1.35, 1.75]
@@ -760,9 +763,9 @@ func _fire_howl_wave() -> void:
 # ======================= Attack: TRIPLE ASSAULT (Phase III) =======================
 # Choreography, NOT a new projectile. The three heads attack in a
 # coordinated sequence, reusing the other attacks: (a) the RIGHT
-# head (Hunter) bites low — quick telegraph, parryable, 2 dmg;
-# (b) the CENTRAL head (Devourer) bites high — parryable, 2 dmg;
-# (c) the LEFT head (Howler) fires a Howl wave — 2 dmg, not
+# head (Hunter) bites low — quick telegraph, parryable, 1 dmg;
+# (b) the CENTRAL head (Devourer) bites high — parryable, 1 dmg;
+# (c) the LEFT head (Howler) fires a Howl wave — 1 dmg, not
 # parryable. Short gap (~0.25s) between sub-attacks; each one is
 # independently parryable/blockable/dodgeable as per its type, and a
 # parry on either bite staggers the boss and ends the sequence. The
@@ -789,7 +792,7 @@ func _attack_triple() -> void:
 # Re-skinned Jump Slam: the red circle marker follows the player
 # 0.4s then locks and fills, the whole body crouches and leaps in an
 # arc (all three heads snap forward) and lands exactly on the
-# marker — 3 dmg in the circle, 2 dmg from two jumpable ground
+# marker — 1 dmg in the circle, 1 dmg from two jumpable ground
 # shockwaves — 3 jumps in a row, then recovery. Same numbers and
 # NaN safety net as the Guardian's slam.
 func _attack_leap() -> void:
@@ -1019,7 +1022,12 @@ func _phase_transition() -> void:
 		return
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
-		var z := 1.0 - 0.1 * phase_idx  # zoom out so the bigger boss fits
+		# Base-relative: camera.gd's base_zoom is 1.5 (Issue 6 size fix),
+		# so phase zooms are 1.5 / 1.35 / 1.2, not absolute 1.0 / 0.9 / 0.8.
+		var base := 1.0
+		if "base_zoom" in cam:
+			base = cam.base_zoom
+		var z := base * (1.0 - 0.1 * phase_idx)  # zoom out so the bigger boss fits
 		# Bound to the camera: a boss-bound tween would die with it.
 		cam.create_tween().tween_property(cam, "zoom", Vector2(z, z), 1.0)
 	invulnerable = false
@@ -1190,9 +1198,14 @@ func _camera_shake(strength: float, duration: float) -> void:
 func _restore_camera_zoom() -> void:
 	var cam := get_viewport().get_camera_2d()
 	if cam != null:
+		# Restore to the camera's base zoom (1.5), not Vector2.ONE,
+		# or the Issue 6 size increase would be lost after the fight.
+		var base := 1.0
+		if "base_zoom" in cam:
+			base = cam.base_zoom
 		# Bound to the CAMERA, not the boss: _die() calls this right
 		# before queue_free(), and a boss-bound tween would die with it.
-		cam.create_tween().tween_property(cam, "zoom", Vector2.ONE, 0.5)
+		cam.create_tween().tween_property(cam, "zoom", Vector2(base, base), 0.5)
 
 func _arena() -> Node:
 	return get_tree().get_first_node_in_group("boss_arena")

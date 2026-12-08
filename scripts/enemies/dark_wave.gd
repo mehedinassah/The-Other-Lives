@@ -25,7 +25,7 @@ class_name DarkWave
 signal hit_player(player)
 
 @export var speed := 520.0
-@export var damage := 2  # informational; the boss routes the real damage
+@export var damage := 1  # informational; the boss routes the real damage
 @export var range := 6200.0
 
 var direction := 1.0  # set by the boss before add_child (its facing)

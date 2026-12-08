@@ -28,8 +28,12 @@ class_name Enemy
 
 # Variant tuning (Stage: swordsman variants). Defaults reproduce the basic
 # swordsman exactly; a variant instance only changes these exports.
-#   guard_chance - how often he guards instead of attacking when the
-#     player is swinging (base 0.5).
+#   guard_chance - DORMANT since the 2026-12-08 gameplay fix: it used
+#     to be "how often he guards instead of attacking when the player
+#     is swinging", but that made the enemy crouch into GUARD whenever
+#     the protagonist swung. The guard trigger was removed; the export
+#     is kept so the variant .tscn files still load, and so the guard
+#     mechanic can be re-wired by a design decision later.
 #   thrust_chance - how often he thrusts instead of approaching when the
 #     player is just out of sword range but within 140px (base 0.5).
 #   attack_*_weight - in-range attack mix. Base: slash 0.65 / overhead
@@ -330,26 +334,56 @@ func _physics_process(delta: float) -> void:
 	_update_animation(delta)
 	move_and_slide()
 
+func _player_is_grounded() -> bool:
+	# The swordsman's sword only reaches a player standing on the
+	# same level. A jumping / falling player is out of reach even
+	# when the vertical gap is briefly small — a jump passes through
+	# the 80px window on the way up and again on the way down, so a
+	# pure vertical gate still lets the enemy wind up at an airborne
+	# player. Used by _decide_next so it never winds up at one.
+	if _player == null:
+		return false
+	if _player.has_method("is_on_floor"):
+		return _player.is_on_floor()
+	return true
+
 func _decide_next(distance: float, vertical: float) -> void:
 	if _player == null:
 		_set_state(State.IDLE, 0.0)
 		return
-	# If the player is swinging, sometimes guard instead of attacking.
-	if _player.has_method("is_attacking") and _player.is_attacking() and randf() < guard_chance:
-		_set_state(State.GUARD, 0.5)
-		return
+	# NOTE (gameplay fix 2026-12-08): enemy decisions must never be
+	# driven by the protagonist's actions. The guard branch that used
+	# to sit here read _player.is_attacking() and dropped the enemy
+	# into GUARD (windup texture = the "crouch") whenever the player
+	# swung — even a whiffed swing at empty air — so every player
+	# action made nearby enemies crouch. It is removed: GUARD is no
+	# longer entered from a decision. The GUARD state, the take_damage
+	# block branch and guard_chance are kept, so the mechanic can be
+	# re-wired by a design decision later.
 	# Low health: sometimes retreat instead of pressing the attack.
 	if health <= 1 and randf() < 0.5:
 		_set_state(State.RETREAT, 0.6)
 		return
 	# Too far: close the distance. Far enough for a thrust: use it.
+	# (A thrust also needs a grounded player: it lunges along the
+	# floor at head height and cannot connect with a jumping one.)
 	if distance > sword_range + 15.0:
-		if distance < 140.0 and vertical < 80.0 and randf() < thrust_chance:
+		if distance < 140.0 and vertical < 80.0 and _player_is_grounded() and randf() < thrust_chance:
 			_prepare_attack(AttackKind.THRUST)
 		else:
 			_set_state(State.APPROACH, 0.0)
 		return
-	# In range: pick an attack from the variant's weights.
+	# In range: pick an attack from the variant's weights — but only
+	# if the player is grounded and on the same level. A jumping /
+	# double-jumping player is 90-190px above the enemy's sword, out
+	# of melee reach: winding up at thin air is what made the enemy
+	# "crouch" every time the protagonist jumped. Wait / re-approach
+	# instead (the same 80px gate the thrust branch already uses,
+	# plus the grounded check — a jump passes through the 80px
+	# window on the way up and down).
+	if vertical > 80.0 or not _player_is_grounded():
+		_set_state(State.APPROACH, 0.0)
+		return
 	_prepare_attack(_pick_in_range_attack())
 
 func _pick_in_range_attack() -> int:
