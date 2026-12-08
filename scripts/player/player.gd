@@ -24,6 +24,10 @@ class_name Player
 #   Perfect parry (hit within the first 0.18s of block_start) = 0 damage,
 #   flash, hit-stop, enemy staggered 1.5s. Normal block = damage reduced
 #   80% (fractional damage accumulates, so 5 blocked dmg-1 hits = 1 HP).
+#   Mid-air parry: block also works in the air, 1 air parry per jump
+#   (reset on landing). While air-blocking you fall slowly (clamped to
+#   air_block_fall_speed) and a perfect air parry gives a small bounce
+#   and restores one air jump, so you can recover after the parry.
 #   take_hit(damage, from_direction) is the new entry point; the old
 #   take_damage(amount, from_direction) still works (it routes here).
 # - Spin attack (Shift + Left Click): 360 spinning slash, circular hitbox,
@@ -79,6 +83,9 @@ class_name Player
 @export var block_cooldown: float = 1.0
 @export var parry_window: float = 0.18
 @export var block_move_mult: float = 0.3
+@export var air_parries_per_jump: int = 1
+@export var air_block_fall_speed: float = 120.0
+@export var air_parry_bounce: float = 200.0
 @export var max_health: int = 5
 
 enum AttackType { HORIZONTAL, UPWARD, DOWNWARD, HEAVY }
@@ -211,6 +218,7 @@ var _flash_timer: float = 0.0
 var _block_timer: float = 1.0
 var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
+var _air_parries_used: int = 0
 var _parry_timer: float = 0.0
 var _block_start_timer: float = 0.0
 var _parry_label_timer: float = 0.0
@@ -353,6 +361,7 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor: bool = is_on_floor()
 	if was_on_floor:
 		_jumps_used = 0
+		_air_parries_used = 0
 	if not was_on_floor:
 		velocity.y += get_gravity().y * delta
 		_fall_velocity = velocity.y
@@ -420,10 +429,17 @@ func _physics_process(delta: float) -> void:
 	# the parry window: 0.18s during which a hit is a parry, not a block.
 	if Input.is_action_just_pressed("block"):
 		_parry_timer = parry_window
-	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dashing and not is_spinning and not is_crouching and _block_cooldown_timer <= 0.0
+	# Mid-air parry: no is_on_floor() gate any more. Ground blocks are
+	# unlimited (timer/cooldown still apply); air blocks are limited to
+	# air_parries_per_jump per jump. _was_blocking keeps a block that
+	# already started alive, so starting an air block doesn't end it
+	# on the very next frame once _air_parries_used has been spent.
+	var want_block: bool = Input.is_action_pressed("block") and not is_dashing and not is_spinning and not is_crouching and _block_cooldown_timer <= 0.0 and (_was_blocking or is_on_floor() or _air_parries_used < air_parries_per_jump)
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
+			if not is_on_floor():
+				_air_parries_used += 1
 			_block_start_fx()
 		_block_timer -= delta
 		if _block_timer <= 0.0:
@@ -439,6 +455,11 @@ func _physics_process(delta: float) -> void:
 			_block_timer = block_max_time
 			_block_end_fx()
 	_was_blocking = is_blocking
+	# Slow hover while air-blocking, so the parry is usable instead of
+	# a straight plummet. Gravity still applies; this just caps the
+	# fall speed while the shield is up in the air.
+	if is_blocking and not is_on_floor():
+		velocity.y = minf(velocity.y, air_block_fall_speed)
 	block_visual.visible = is_blocking
 	if is_blocking:
 		block_visual.position = Vector2(20.0 * facing, -24.0)
@@ -542,6 +563,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if _was_in_air and is_on_floor():
+		_air_parries_used = 0
 		_land_timer = 0.14 if _fall_velocity > 350.0 else 0.08
 		_squash(Vector2(1.15, 0.85), 0.14)
 		_fall_velocity = 0.0
@@ -1050,6 +1072,11 @@ func take_hit(damage: int, from_direction: float) -> String:
 			sfx.play_parry()
 		_camera_shake(2.0, 0.12)
 		_stun_nearest_enemy(1.5)
+		if not is_on_floor():
+			# Air parry reward: small bounce + one air jump back, so a
+			# successful parry can save you instead of leaving you falling.
+			velocity.y = -air_parry_bounce
+			_jumps_used = mini(_jumps_used, 1)
 		return "parried"
 	# Normal block: damage reduced 80%, small pushback, shield flash.
 	# Fractional damage accumulates (5 blocked dmg-1 hits = 1 HP lost).
