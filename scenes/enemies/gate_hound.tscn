@@ -1,0 +1,150 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/gate_hound.gd" id="1_hound"]
+[ext_resource type="Script" path="res://scripts/enemies/gate_hound_visuals.gd" id="2_visuals"]
+[ext_resource type="Shader" path="res://scripts/enemies/boss_fx.gdshader" id="3_fx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate_hound/body.png" id="4_body"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate_hound/head_central.png" id="5_central"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate_hound/head_right.png" id="6_right"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate_hound/head_left.png" id="7_left"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(200, 110)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_claw"]
+size = Vector2(120, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tail"]
+size = Vector2(90, 50)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(435, 240)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_boss_fx"]
+shader = ExtResource("3_fx")
+shader_parameter/flash_color = Color(1, 1, 1, 1)
+shader_parameter/flash = 0.0
+shader_parameter/rage_tint = Color(1, 0.3, 0.2, 1)
+shader_parameter/rage = 0.0
+shader_parameter/outline_color = Color(1, 0.45, 0.1, 1)
+shader_parameter/outline_size = 1.0
+shader_parameter/pulse_speed = 3.0
+
+[node name="GateHound" type="CharacterBody2D" groups=["boss"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_hound")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -55)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+position = Vector2(0, -2)
+texture_filter = 0
+
+[node name="Visual" type="Node2D" parent="."]
+material = SubResource("ShaderMaterial_boss_fx")
+
+[node name="Body" type="Sprite2D" parent="Visual"]
+position = Vector2(0, -244)
+texture_filter = 0
+use_parent_material = true
+texture = ExtResource("4_body")
+
+[node name="Mane" type="CPUParticles2D" parent="Visual"]
+position = Vector2(60, -280)
+texture_filter = 0
+emitting = false
+amount = 1
+lifetime = 0.5
+direction = Vector2(0, -1)
+spread = 25.0
+gravity = Vector2(0, -40)
+initial_velocity_min = 30.0
+initial_velocity_max = 60.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color = Color(1, 0.55, 0.15, 1)
+emission_shape = 3
+emission_rect_extents = Vector2(60, 4)
+
+[node name="CentralHead" type="Node2D" parent="Visual"]
+position = Vector2(51, -440)
+
+[node name="HeadSprite" type="Sprite2D" parent="Visual/CentralHead"]
+texture_filter = 0
+use_parent_material = true
+texture = ExtResource("5_central")
+
+[node name="RightHead" type="Node2D" parent="Visual"]
+position = Vector2(188, -346)
+
+[node name="HeadSprite" type="Sprite2D" parent="Visual/RightHead"]
+texture_filter = 0
+use_parent_material = true
+texture = ExtResource("6_right")
+
+[node name="LeftHead" type="Node2D" parent="Visual"]
+position = Vector2(183, -244)
+
+[node name="HeadSprite" type="Sprite2D" parent="Visual/LeftHead"]
+texture_filter = 0
+use_parent_material = true
+texture = ExtResource("7_left")
+
+[node name="EyeMarker" type="Marker2D" parent="Visual/LeftHead"]
+position = Vector2(26, -14)
+
+[node name="MouthMarker" type="Marker2D" parent="Visual/LeftHead"]
+position = Vector2(48, 36)
+
+[node name="ClawArm" type="Node2D" parent="Visual"]
+position = Vector2(140, -60)
+
+[node name="ClawHitbox" type="Area2D" parent="Visual/ClawArm"]
+position = Vector2(90, 0)
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Visual/ClawArm/ClawHitbox"]
+shape = SubResource("RectangleShape2D_claw")
+
+[node name="TailTip" type="Node2D" parent="Visual"]
+position = Vector2(160, -70)
+
+[node name="TailHitbox" type="Area2D" parent="Visual/TailTip"]
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Visual/TailTip/TailHitbox"]
+shape = SubResource("RectangleShape2D_tail")
+
+[node name="Hurtbox" type="Area2D" parent="Visual"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Visual/Hurtbox"]
+position = Vector2(0, -120)
+shape = SubResource("RectangleShape2D_hurt")
+
+[node name="Embers" type="CPUParticles2D" parent="Visual"]
+position = Vector2(0, -150)
+texture_filter = 0
+amount = 8
+lifetime = 1.2
+direction = Vector2(0, -1)
+spread = 30.0
+gravity = Vector2(0, -15)
+initial_velocity_min = 20.0
+initial_velocity_max = 40.0
+scale_amount_min = 2.0
+scale_amount_max = 4.0
+color = Color(0.7, 0.75, 1, 1)
+
+[node name="GateHoundVisuals" type="Node" parent="."]
+script = ExtResource("2_visuals")

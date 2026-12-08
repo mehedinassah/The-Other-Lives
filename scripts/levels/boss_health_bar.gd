@@ -1,6 +1,6 @@
 extends CanvasLayer
 class_name BossHealthBar
-## Long boss health bar for THE GUARDIAN (top-center of the screen).
+## Long boss health bar for THE GATE HOUND (top-center of the screen).
 ##
 ## Layout (1280x720 HUD): ~55% of the viewport width, centred, top
 ## margin 56px. That puts it clear of "THE GATE / Gold" (top-right,
@@ -12,12 +12,12 @@ class_name BossHealthBar
 ## damage bar that drains ~0.5s after a hit, a small shake on damage,
 ## a flash on phase change, a fill-up intro, and a fade-out on death.
 ##
-## Wiring: the Guardian instantiates this scene (health_bar_scene
+## Wiring: the Gate Hound instantiates this scene (health_bar_scene
 ## export), calls setup(self), then play_intro() once the roar starts.
-## On death the Guardian calls fade_out() before queue_free()ing the
+## On death the Gate Hound calls fade_out() before queue_free()ing the
 ## bar (guarded: calling fade_out() twice is safe).
 
-@export var boss_name: String = "THE GUARDIAN"
+@export var boss_name: String = "THE GATE HOUND"
 @export var bar_width_ratio: float = 0.55
 @export var bar_height: float = 26.0
 @export var top_margin: float = 56.0
@@ -58,7 +58,7 @@ func _ready() -> void:
 
 ## Connect to the boss's signals and snapshot its max HP.
 ## Takes a Node (duck-typed) so this script parses even before
-## guardian.gd exists; the Guardian exposes max_health,
+## gate_hound.gd exists; the Gate Hound exposes max_health,
 ## health_changed(current, maximum) and phase_changed(new_phase).
 func setup(boss: Node) -> void:
 	_max = int(maxi(1, boss.get("max_health")))

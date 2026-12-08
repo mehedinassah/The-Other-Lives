@@ -4,9 +4,9 @@ class_name BossArena
 # Step 12 - Boss arena orchestration (threshold.tscn, x 45,000-51,200).
 #
 # Owns the fight lifecycle, not the boss's attacks (those live in
-# guardian.gd):
+# gate_hound.gd):
 #   - The trigger at x 45,600 starts the fight: the arena portcullis
-#     drops shut behind the player and the Guardian wakes.
+#     drops shut behind the player and the Gate Hound wakes.
 #   - Phase changes (boss calls notify_phase_change): the arena
 #     darkens briefly and shows a one-line text.
 #   - Victory (boss calls notify_defeated, and also emits defeated):
@@ -26,7 +26,7 @@ class_name BossArena
 # "alive and x < 45,400 during a fight" can only mean a respawn.
 
 @export var portcullis_path: NodePath = NodePath("../PortcullisArena")
-@export var guardian_path: NodePath = NodePath("Guardian")
+@export var gate_hound_path: NodePath = NodePath("GateHound")
 @export var trigger_path: NodePath = NodePath("BossTrigger")
 @export var gate_trigger_path: NodePath = NodePath("GateTrigger")
 @export var gate_path: NodePath = NodePath("../Gate")
@@ -34,8 +34,8 @@ class_name BossArena
 @export var dim_overlay_path: NodePath = NodePath("../HUD/DimOverlay")
 
 const VICTORY_TEXT: String = "Chapter 1 complete — The Threshold is crossed."
-const PHASE2_TEXT: String = "The Guardian rises in fury."
-const PHASE3_TEXT: String = "The Guardian unleashes his full strength."
+const PHASE2_TEXT: String = "The Gate Hound rises in fury."
+const PHASE3_TEXT: String = "The Gate Hound unleashes his full strength."
 
 var fight_active: bool = false
 var boss_defeated: bool = false
@@ -55,10 +55,10 @@ func _ready() -> void:
 	var gate_trigger: Area2D = get_node_or_null(gate_trigger_path)
 	if gate_trigger != null:
 		gate_trigger.body_entered.connect(_on_gate_body_entered)
-	# The Guardian's defeated signal is a second route into the
+	# The Gate Hound's defeated signal is a second route into the
 	# victory path (it also calls notify_defeated() directly).
 	# notify_defeated() is idempotent, so both firing is safe.
-	var boss: Node = get_node_or_null(guardian_path)
+	var boss: Node = get_node_or_null(gate_hound_path)
 	if boss != null and boss.has_signal("defeated"):
 		if not boss.defeated.is_connected(_on_boss_defeated):
 			boss.defeated.connect(_on_boss_defeated)
@@ -121,7 +121,7 @@ func _start_fight() -> void:
 	var gate: Node = get_node_or_null(portcullis_path)
 	if gate != null and gate.has_method("close"):
 		gate.close()
-	var boss: Node = get_node_or_null(guardian_path)
+	var boss: Node = get_node_or_null(gate_hound_path)
 	if boss != null and boss.has_method("activate"):
 		boss.activate()
 	var sfx: Node = get_tree().get_first_node_in_group("sfx")
@@ -130,7 +130,7 @@ func _start_fight() -> void:
 
 func _reset_fight() -> void:
 	fight_active = false
-	var boss: Node = get_node_or_null(guardian_path)
+	var boss: Node = get_node_or_null(gate_hound_path)
 	if boss != null and boss.has_method("reset_fight"):
 		boss.reset_fight()
 	var gate: Node = get_node_or_null(portcullis_path)
@@ -151,7 +151,7 @@ func notify_phase_change(phase: int) -> void:
 		sfx.play_chime()
 
 func _on_boss_defeated(_gold_reward: int) -> void:
-	# Second route into the victory path (the Guardian also calls
+	# Second route into the victory path (the Gate Hound also calls
 	# notify_defeated() directly). Idempotent: a second call is a no-op.
 	notify_defeated()
 

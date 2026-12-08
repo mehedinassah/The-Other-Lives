@@ -54,7 +54,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/duelist.tscn" id="59_duelist"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/collapsing_bridge.tscn" id="60_bridgeC"]
 [ext_resource type="Texture2D" path="res://assets/sprites/sword.png" id="61_sword"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/guardian.tscn" id="65_guardian"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/gate_hound.tscn" id="67_gatehound"]
 [ext_resource type="PackedScene" path="res://scenes/levels/boss_health_bar.tscn" id="66_healthbar"]
 [ext_resource type="Script" path="res://scripts/levels/boss_arena.gd" id="63_arena"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_upgrade.tscn" id="64_healthup"]
@@ -2754,7 +2754,7 @@ texture = ExtResource("27_column")
 [node name="BossArena" type="Node2D" parent="."]
 script = ExtResource("63_arena")
 portcullis_path = NodePath("../PortcullisArena")
-guardian_path = NodePath("Guardian")
+gate_hound_path = NodePath("GateHound")
 trigger_path = NodePath("BossTrigger")
 gate_trigger_path = NodePath("GateTrigger")
 gate_path = NodePath("../Gate")
@@ -2777,7 +2777,7 @@ collision_mask = 1
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BossArena/GateTrigger"]
 shape = SubResource("RectangleShape2D_gateTrigger")
 
-[node name="Guardian" parent="BossArena" instance=ExtResource("65_guardian")]
+[node name="GateHound" parent="BossArena" instance=ExtResource("67_gatehound")]
 position = Vector2(49000, 130)
 arena_left = 45440.0
 arena_right = 51080.0
