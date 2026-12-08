@@ -18,11 +18,14 @@ const DUST_COLOR := Color(0.78, 0.75, 0.69) # warm grey dust
 const ASH_COLOR := Color(0.42, 0.42, 0.45)  # dark ash
 const MOTE_COLOR := Color(0.72, 0.78, 1.0)  # pale blue-violet mote
 
-@export var dust_count: int = 12
-@export var ash_count: int = 10
-@export var mote_count: int = 8
+@export var dust_count: int = 20
+@export var ash_count: int = 18
+@export var mote_count: int = 14
 
 # Concentration zones (world-space rects) around the ruined architecture.
+# Zone A first (original set), then the Batch 2 Zone B/C dressing props
+# (statues + candelabras) so the new dressing feels alive too. Counts
+# were raised with the zones so per-zone density stays about the same.
 var _zones: Array = [
 	Rect2(240, 380, 220, 240),  # gothic window (320, 464)
 	Rect2(960, 380, 220, 240),  # altar (1050, 464)
@@ -31,6 +34,15 @@ var _zones: Array = [
 	Rect2(520, 420, 200, 200),  # far pillar 1 (600, 561)
 	Rect2(1270, 420, 200, 200), # far pillar 2 (1350, 561)
 	Rect2(1970, 420, 200, 200), # far pillar 3 (2050, 561)
+	Rect2(17670, 380, 220, 240),  # StatueZB1 (17750, 464)
+	Rect2(18820, 548, 220, 240),  # CandelabraZB1 (18900, 632)
+	Rect2(23620, 548, 220, 240),  # CandelabraZB2 (23700, 632)
+	Rect2(24220, 548, 220, 240),  # CandelabraZB3 (24300, 632)
+	Rect2(25520, 548, 220, 240),  # CandelabraZB4 (25600, 632)
+	Rect2(29720, 380, 220, 240),  # StatueZB2 (29800, 464)
+	Rect2(30120, 380, 220, 240),  # StatueZC1 (30200, 464)
+	Rect2(36020, -220, 220, 240), # StatueZC2 (36100, -136)
+	Rect2(44620, -146, 220, 240), # StatueZC3 (44700, -62)
 ]
 
 var _particles: Array = []

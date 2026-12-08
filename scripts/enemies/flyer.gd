@@ -28,6 +28,8 @@ const EGG_SCENE: PackedScene = preload("res://scenes/enemies/egg.tscn")
 
 const FLYER_TEX_PATH: String = "res://assets/sprites/enemies/flyer.png"
 const FLYER_DOWN_TEX_PATH: String = "res://assets/sprites/enemies/flyer_wings_down.png"
+const FLYER_HURT_TEX_PATH: String = "res://assets/sprites/enemies/flyer_hurt.png"
+const FLYER_DEAD_TEX_PATH: String = "res://assets/sprites/enemies/flyer_dead.png"
 
 @export var max_health: int = 3
 @export var respawn_time: float = 2.0
@@ -58,6 +60,7 @@ var _flap_timer: float = 0.0
 var _wings_up: bool = true
 var _player: Node2D = null
 var _screeched: bool = false
+var _corpse_settled: bool = false
 
 @onready var visual: Sprite2D = $Visual
 @onready var hp_label: Label = $HpLabel
@@ -65,6 +68,8 @@ var _screeched: bool = false
 
 var _flyer_tex: Texture2D = null
 var _flyer_down_tex: Texture2D = null
+var _flyer_hurt_tex: Texture2D = null
+var _flyer_dead_tex: Texture2D = null
 
 
 func _fx() -> Node:
@@ -88,10 +93,18 @@ func _load_textures() -> void:
 		_flyer_tex = load(FLYER_TEX_PATH)
 	if ResourceLoader.exists(FLYER_DOWN_TEX_PATH):
 		_flyer_down_tex = load(FLYER_DOWN_TEX_PATH)
+	if ResourceLoader.exists(FLYER_HURT_TEX_PATH):
+		_flyer_hurt_tex = load(FLYER_HURT_TEX_PATH)
+	if ResourceLoader.exists(FLYER_DEAD_TEX_PATH):
+		_flyer_dead_tex = load(FLYER_DEAD_TEX_PATH)
 	if _flyer_tex == null:
 		_flyer_tex = _make_fallback_texture()
 	if _flyer_down_tex == null:
 		_flyer_down_tex = _flyer_tex
+	if _flyer_hurt_tex == null:
+		_flyer_hurt_tex = _flyer_tex
+	if _flyer_dead_tex == null:
+		_flyer_dead_tex = _flyer_down_tex
 
 
 func _make_fallback_texture() -> Texture2D:
@@ -144,13 +157,22 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEFEATED:
 		# Stay dead until the player respawns at a checkpoint: the
 		# corpse falls and settles, but never comes back on a timer.
+		if _corpse_settled:
+			return
+		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 		if not is_on_floor():
 			velocity.y += get_gravity().y * delta
+		elif absf(velocity.x) < 5.0:
+			# Settled on the floor: stop blocking the player and stop
+			# simulating. Disabling the shape makes is_on_floor() go
+			# false, so without this flag gravity would pull the
+			# corpse through the floor.
+			velocity = Vector2.ZERO
+			collision_shape.set_deferred("disabled", true)
+			_corpse_settled = true
+			return
 		else:
 			velocity.y = 0.0
-			# Landed: stop blocking the player.
-			collision_shape.set_deferred("disabled", true)
-		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 		move_and_slide()
 		return
 
@@ -284,8 +306,12 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
-	visual.modulate = Color(0.4, 0.4, 0.5, 1)
-	visual.texture = _flyer_down_tex
+	# Clear any hit flash: the DEFEATED branch returns before the
+	# flash timer runs, so a leftover 1.8 modulate would stick on
+	# the corpse forever. The dead frame carries the "dead" read
+	# itself (crumpled pose, X eyes), so no dark tint is needed.
+	visual.modulate = Color(1, 1, 1, 1)
+	visual.texture = _flyer_dead_tex
 	_update_collision()
 	hp_label.text = "Defeated!"
 	_grant_kill_gold()
@@ -312,6 +338,7 @@ func _respawn() -> void:
 	visual.texture = _flyer_tex
 	visual.modulate = Color(1, 1, 1, 1)
 	_attack_timer = attack_cooldown
+	_corpse_settled = false
 	_set_state(State.PATROL, 0.0)
 	_update_collision()
 	_update_hp_label()
@@ -332,7 +359,9 @@ func _update_animation(delta: float) -> void:
 		_flap_timer = flap_interval
 		_wings_up = not _wings_up
 	if state == State.DEFEATED:
-		visual.texture = _flyer_down_tex
+		visual.texture = _flyer_dead_tex
+	elif state == State.STAGGER:
+		visual.texture = _flyer_hurt_tex
 	else:
 		visual.texture = _flyer_tex if _wings_up else _flyer_down_tex
 

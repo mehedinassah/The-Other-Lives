@@ -1,4 +1,4 @@
-[gd_scene load_steps=113 format=3]
+[gd_scene load_steps=114 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -57,6 +57,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/gate_hound.tscn" id="67_gatehound"]
 [ext_resource type="PackedScene" path="res://scenes/levels/boss_health_bar.tscn" id="66_healthbar"]
 [ext_resource type="Script" path="res://scripts/levels/boss_arena.gd" id="63_arena"]
+[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="68_hudfont"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/health_upgrade.tscn" id="64_healthup"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
@@ -493,6 +494,399 @@ script = ExtResource("38_bannersway")
 [node name="AmbientFX" type="Node2D" parent="."]
 script = ExtResource("33_ambient")
 
+[node name="AltarZB1" type="Sprite2D" parent="."]
+position = Vector2(12300, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("24_altar")
+
+[node name="WindowZB2" type="Sprite2D" parent="."]
+position = Vector2(13600, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("23_window")
+
+[node name="BannerZB1" type="Sprite2D" parent="."]
+position = Vector2(14200, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="StatueZB1" type="Sprite2D" parent="."]
+position = Vector2(17750, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("25_statue")
+
+[node name="BannerZB2" type="Sprite2D" parent="."]
+position = Vector2(18100, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="CandelabraZB1" type="Sprite2D" parent="."]
+position = Vector2(18900, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+
+[node name="CandleFlameZB1a" type="Node2D" parent="."]
+position = Vector2(18888, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB1b" type="Node2D" parent="."]
+position = Vector2(18900, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB1c" type="Node2D" parent="."]
+position = Vector2(18912, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="BannerZB3" type="Sprite2D" parent="."]
+position = Vector2(20200, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZB1" type="Sprite2D" parent="."]
+position = Vector2(23300, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZB1" type="Node2D" parent="."]
+position = Vector2(23297, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="CandelabraZB2" type="Sprite2D" parent="."]
+position = Vector2(23700, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+
+[node name="CandleFlameZB2a" type="Node2D" parent="."]
+position = Vector2(23688, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB2b" type="Node2D" parent="."]
+position = Vector2(23700, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB2c" type="Node2D" parent="."]
+position = Vector2(23712, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandelabraZB3" type="Sprite2D" parent="."]
+position = Vector2(24300, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+
+[node name="CandleFlameZB3a" type="Node2D" parent="."]
+position = Vector2(24288, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB3b" type="Node2D" parent="."]
+position = Vector2(24300, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB3c" type="Node2D" parent="."]
+position = Vector2(24312, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="WallTorchZB2" type="Sprite2D" parent="."]
+position = Vector2(24700, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+
+[node name="WallFlameZB2" type="Node2D" parent="."]
+position = Vector2(24697, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="CandelabraZB4" type="Sprite2D" parent="."]
+position = Vector2(25600, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("43_candelabra")
+
+[node name="CandleFlameZB4a" type="Node2D" parent="."]
+position = Vector2(25588, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB4b" type="Node2D" parent="."]
+position = Vector2(25600, 627)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="CandleFlameZB4c" type="Node2D" parent="."]
+position = Vector2(25612, 629)
+script = ExtResource("37_torchflame")
+flame_scale = 1.0
+glow_scale = 1.0
+glow_base_alpha = 0.5
+
+[node name="WallTorchZB3" type="Sprite2D" parent="."]
+position = Vector2(26700, 575)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZB3" type="Node2D" parent="."]
+position = Vector2(26697, 574)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="BannerZB4" type="Sprite2D" parent="."]
+position = Vector2(27900, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="StatueZB2" type="Sprite2D" parent="."]
+position = Vector2(29800, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("25_statue")
+
+[node name="StatueZC1" type="Sprite2D" parent="."]
+position = Vector2(30200, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("25_statue")
+
+[node name="WindowZC1" type="Sprite2D" parent="."]
+position = Vector2(31200, 464)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("23_window")
+
+[node name="WallTorchZC1" type="Sprite2D" parent="."]
+position = Vector2(31700, 632)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZC1" type="Node2D" parent="."]
+position = Vector2(31697, 631)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="WallTorchZC2" type="Sprite2D" parent="."]
+position = Vector2(32300, 492)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+
+[node name="WallFlameZC2" type="Node2D" parent="."]
+position = Vector2(32297, 491)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="WallTorchZC3" type="Sprite2D" parent="."]
+position = Vector2(33000, 352)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZC3" type="Node2D" parent="."]
+position = Vector2(32997, 351)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="BannerZC1" type="Sprite2D" parent="."]
+position = Vector2(34200, 480)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZC4" type="Sprite2D" parent="."]
+position = Vector2(34700, 235)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+
+[node name="WallFlameZC4" type="Node2D" parent="."]
+position = Vector2(34697, 234)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="StatueZC2" type="Sprite2D" parent="."]
+position = Vector2(36100, -136)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("25_statue")
+
+[node name="BannerZC2" type="Sprite2D" parent="."]
+position = Vector2(37400, -46)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZC5" type="Sprite2D" parent="."]
+position = Vector2(37700, 106)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZC5" type="Node2D" parent="."]
+position = Vector2(37697, 105)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="WallTorchZC6" type="Sprite2D" parent="."]
+position = Vector2(39200, 176)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+
+[node name="WallFlameZC6" type="Node2D" parent="."]
+position = Vector2(39197, 175)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="BannerZC3" type="Sprite2D" parent="."]
+position = Vector2(39700, 94)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZC7" type="Sprite2D" parent="."]
+position = Vector2(39800, 246)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZC7" type="Node2D" parent="."]
+position = Vector2(39797, 245)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="BannerZC4" type="Sprite2D" parent="."]
+position = Vector2(41100, -46)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZC8" type="Sprite2D" parent="."]
+position = Vector2(41800, 176)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("42_walltorchb")
+
+[node name="WallFlameZC8" type="Node2D" parent="."]
+position = Vector2(41797, 175)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="BannerZC5" type="Sprite2D" parent="."]
+position = Vector2(42900, 17)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.85, 1)
+texture = ExtResource("44_bannerred")
+offset = Vector2(0, 8)
+script = ExtResource("38_bannersway")
+
+[node name="WallTorchZC9" type="Sprite2D" parent="."]
+position = Vector2(43600, 106)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="WallFlameZC9" type="Node2D" parent="."]
+position = Vector2(43597, 105)
+script = ExtResource("37_torchflame")
+flame_scale = 1.2
+glow_scale = 1.5
+glow_base_alpha = 0.7
+
+[node name="StatueZC3" type="Sprite2D" parent="."]
+position = Vector2(44700, -62)
+scale = Vector2(2, 2)
+texture_filter = 0
+texture = ExtResource("25_statue")
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(160, 500)
 
@@ -614,6 +1008,7 @@ offset_left = -48.0
 offset_top = -88.0
 offset_right = 48.0
 offset_bottom = -68.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "Checkpoint"
 horizontal_alignment = 1
 
@@ -627,44 +1022,53 @@ offset_left = 50430.0
 offset_top = -86.0
 offset_right = 50570.0
 offset_bottom = 460.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "THE GATE"
 horizontal_alignment = 1
 
 [node name="HUD" type="CanvasLayer" parent="." groups=["hud"]]
 script = ExtResource("17_hud")
 
+[node name="PortraitFrameBorder" type="ColorRect" parent="HUD"]
+offset_left = 2.0
+offset_top = 12.0
+offset_right = 78.0
+offset_bottom = 120.0
+color = Color(0.85, 0.65, 0.2, 0.95)
+
 [node name="PortraitFrame" type="ColorRect" parent="HUD"]
-offset_left = 14.0
+offset_left = 4.0
 offset_top = 14.0
-offset_right = 66.0
-offset_bottom = 66.0
+offset_right = 76.0
+offset_bottom = 118.0
 color = Color(0.15, 0.18, 0.3, 0.9)
 
 [node name="Portrait" type="Sprite2D" parent="HUD"]
-position = Vector2(40, 40)
+position = Vector2(40, 66)
 scale = Vector2(2, 2)
 texture_filter = 0
 texture = ExtResource("16_portrait")
 
 [node name="HPBarBG" type="ColorRect" parent="HUD"]
-offset_left = 72.0
+offset_left = 82.0
 offset_top = 26.0
-offset_right = 216.0
+offset_right = 226.0
 offset_bottom = 42.0
 color = Color(0.1, 0.12, 0.2, 0.85)
 
 [node name="HPBar" type="ColorRect" parent="HUD"]
-offset_left = 74.0
+offset_left = 84.0
 offset_top = 28.0
-offset_right = 214.0
+offset_right = 224.0
 offset_bottom = 40.0
 color = Color(0.25, 0.65, 1, 1)
 
 [node name="HPLabel" type="Label" parent="HUD"]
-offset_left = 72.0
+offset_left = 82.0
 offset_top = 46.0
-offset_right = 150.0
+offset_right = 160.0
 offset_bottom = 66.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "HP: 5"
 
 [node name="GateTitle" type="Label" parent="HUD"]
@@ -672,6 +1076,7 @@ offset_left = 1120.0
 offset_top = 20.0
 offset_right = 1260.0
 offset_bottom = 44.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "THE GATE"
 horizontal_alignment = 2
 
@@ -680,6 +1085,7 @@ offset_left = 1120.0
 offset_top = 48.0
 offset_right = 1260.0
 offset_bottom = 72.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "Gold: 0"
 horizontal_alignment = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
@@ -711,6 +1117,7 @@ offset_left = 340.0
 offset_top = 110.0
 offset_right = 940.0
 offset_bottom = 150.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
@@ -1390,6 +1797,7 @@ offset_left = 22680.0
 offset_top = 372.0
 offset_right = 22920.0
 offset_bottom = 392.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "SECRET ROOM"
 horizontal_alignment = 1
 
@@ -1774,6 +2182,7 @@ offset_left = -48.0
 offset_top = -88.0
 offset_right = 48.0
 offset_bottom = -68.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "Checkpoint 1"
 horizontal_alignment = 1
 
@@ -1798,6 +2207,7 @@ offset_left = -48.0
 offset_top = -88.0
 offset_right = 48.0
 offset_bottom = -68.0
+theme_override_fonts/font = ExtResource("68_hudfont")
 text = "Checkpoint 2"
 horizontal_alignment = 1
 
@@ -2398,6 +2808,8 @@ offset_left = 36480.0
 offset_top = 170.0
 offset_right = 36820.0
 offset_bottom = 210.0
+theme_override_fonts/font = ExtResource("68_hudfont")
+theme_override_font_sizes/font_size = 8
 text = "A broken sword hilt. The blade is snapped clean.\nSomeone carried this a long time."
 horizontal_alignment = 1
 

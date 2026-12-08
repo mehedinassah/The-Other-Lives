@@ -32,6 +32,9 @@ const PHASE_COLORS: Array[Color] = [
 	Color(1.0, 0.45, 0.1),   # Phase 2: orange
 	Color(1.0, 0.85, 0.7),   # Phase 3: white-hot
 ]
+# Pixel font for the boss name + phase pips (Batch 2 HUD pass).
+# Press Start 2P, SIL OFL 1.1 — see assets/fonts/OFL.txt.
+const PIXEL_FONT: Font = preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const PIP_LABELS: Array[String] = ["I", "II", "III"]
 const NOTCH_RATIOS: Array[float] = [0.66, 0.33]
 
@@ -142,7 +145,7 @@ func _draw_bar() -> void:
 	var x: float = (vp.x - w) * 0.5 + randf_range(-_shake, _shake)
 	var y: float = top_margin + randf_range(-_shake, _shake) * 0.5
 	var a: float = _alpha
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = PIXEL_FONT
 	# Name, left-aligned above the bar.
 	_canvas.draw_string(font, Vector2(x, y - 10), boss_name,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.8, a))

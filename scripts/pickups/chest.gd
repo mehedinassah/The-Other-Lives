@@ -2,7 +2,7 @@ extends Area2D
 class_name Chest
 
 # Treasure chest (Chapter 1 gold economy). The boss worker spawns one
-# in the arena when the Gatekeeper dies (res://scenes/pickups/chest.tscn).
+# in the arena when the Gate Hound dies (res://scenes/pickups/chest.tscn).
 #
 # Walking into it opens it ONCE: +100 gold (player.add_gold, guarded —
 # that method lands from the gold-economy worker; if it is not there yet
@@ -15,10 +15,15 @@ class_name Chest
 # this chest is an Area2D, so sword swings do not reach it today —
 # walking into it is the real trigger.
 #
-# All textures are generated in code (same pattern as the checkpoint
-# portal glow), so the scene never depends on a texture import.
+# Art: real pixel-art sprites (Batch 2 visual pass),
+# assets/sprites/pickups/chest.png (closed) and chest_open.png (open),
+# both 48x36. The glow behind the chest is still generated in code
+# (same pattern as the checkpoint portal glow).
 
 const GOLD_AMOUNT: int = 100
+
+const CHEST_CLOSED: Texture2D = preload("res://assets/sprites/pickups/chest.png")
+const CHEST_OPEN: Texture2D = preload("res://assets/sprites/pickups/chest_open.png")
 
 var opened: bool = false
 
@@ -32,7 +37,7 @@ var _pulse_time: float = 0.0
 
 func _ready() -> void:
 	if visual != null and visual.texture == null:
-		visual.texture = _make_chest_texture(false)
+		visual.texture = CHEST_CLOSED
 	if glow != null and glow.texture == null:
 		glow.texture = _make_glow_texture()
 	if label != null:
@@ -79,9 +84,10 @@ func _open(player: Node) -> void:
 	# Deferred: setting monitoring inside body_entered is blocked during
 	# the in/out signal ("Function blocked during in/out signal").
 	set_deferred("monitoring", false)
-	# Read as open: bright gold interior + lid raised, glow flares.
+	# Read as open: swap to the open sprite (raised lid, gold coins
+	# showing), glow flares.
 	if visual != null:
-		visual.texture = _make_chest_texture(true)
+		visual.texture = CHEST_OPEN
 	if glow != null:
 		glow.modulate = Color(1.0, 0.85, 0.35, 0.85)
 	if label != null:
@@ -97,73 +103,6 @@ func _open(player: Node) -> void:
 		fx.burst(global_position + Vector2(0, -20), Color(1.0, 0.85, 0.3), 20, 260)
 
 
-func _make_chest_texture(is_open: bool) -> Texture2D:
-	# 48x36 pixel-art treasure chest, drawn in code. Dark brown outline,
-	# mid-brown planks, gold bands + lock. Open version: the lid is raised
-	# and the gap shows a bright gold interior (coins).
-	var w: int = 48
-	var h: int = 36
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var outline := Color(0.16, 0.09, 0.04)
-	var wood_dark := Color(0.35, 0.20, 0.08)
-	var wood := Color(0.50, 0.32, 0.13)
-	var wood_light := Color(0.65, 0.45, 0.20)
-	var gold := Color(1.0, 0.80, 0.25)
-	var gold_dark := Color(0.72, 0.52, 0.12)
-	var coins := Color(1.0, 0.90, 0.40)
-
-	# Body: y 14..33, x 4..43.
-	_fill_rect(img, 4, 14, 40, 20, wood)
-	_fill_rect(img, 4, 14, 40, 2, wood_light)
-	# Plank seams.
-	for sx in [14, 24, 34]:
-		_fill_rect(img, sx, 16, 1, 17, wood_dark)
-	# Gold bands on the body.
-	_fill_rect(img, 8, 14, 2, 20, gold)
-	_fill_rect(img, 38, 14, 2, 20, gold)
-	_fill_rect(img, 4, 32, 40, 2, gold_dark)
-	# Base / feet.
-	_fill_rect(img, 4, 34, 40, 2, wood_dark)
-	_fill_rect(img, 6, 34, 4, 2, outline)
-	_fill_rect(img, 38, 34, 4, 2, outline)
-
-	if is_open:
-		# Lid raised: y 0..8, with a bright gold interior in the gap.
-		_fill_rect(img, 4, 0, 40, 9, wood)
-		_fill_rect(img, 4, 0, 40, 2, wood_light)
-		_fill_rect(img, 8, 0, 2, 9, gold)
-		_fill_rect(img, 38, 0, 2, 9, gold)
-		_fill_rect(img, 4, 8, 40, 1, gold_dark)
-		_fill_rect(img, 6, 9, 36, 5, coins)
-		_fill_rect(img, 10, 9, 6, 3, gold)
-		_fill_rect(img, 24, 10, 8, 3, gold)
-		_fill_rect(img, 34, 9, 5, 3, gold)
-	else:
-		# Lid closed: y 2..13, arched top, gold band at its base.
-		_fill_rect(img, 8, 2, 32, 3, wood)
-		_fill_rect(img, 5, 5, 38, 4, wood)
-		_fill_rect(img, 4, 9, 40, 5, wood)
-		_fill_rect(img, 8, 2, 32, 1, wood_light)
-		_fill_rect(img, 5, 5, 38, 1, wood_light)
-		_fill_rect(img, 8, 2, 2, 12, gold)
-		_fill_rect(img, 38, 2, 2, 12, gold)
-		_fill_rect(img, 4, 12, 40, 2, gold)
-		# Lock on the lid/body join.
-		_fill_rect(img, 22, 11, 4, 8, gold)
-		_fill_rect(img, 23, 12, 2, 3, gold_dark)
-		_fill_rect(img, 23, 15, 2, 3, gold_dark)
-
-	# 1px dark outline around the silhouette.
-	var top: int = 0 if is_open else 2
-	for x in range(4, 44):
-		img.set_pixel(x, top, outline)
-		img.set_pixel(x, 35, outline)
-	for y in range(top, 36):
-		img.set_pixel(4, y, outline)
-		img.set_pixel(43, y, outline)
-	return ImageTexture.create_from_image(img)
-
-
 func _make_glow_texture() -> Texture2D:
 	# Soft radial gold glow, 64x64, shown behind the chest.
 	var w: int = 64
@@ -177,9 +116,3 @@ func _make_glow_texture() -> Texture2D:
 			var a: float = clampf(1.0 - d, 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 0.8, 0.3, a * a * 0.8))
 	return ImageTexture.create_from_image(img)
-
-
-func _fill_rect(img: Image, x: int, y: int, rw: int, rh: int, col: Color) -> void:
-	for yy in range(y, y + rh):
-		for xx in range(x, x + rw):
-			img.set_pixel(xx, yy, col)

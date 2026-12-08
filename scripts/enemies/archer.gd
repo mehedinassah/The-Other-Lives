@@ -55,6 +55,7 @@ var _spawn_position: Vector2 = Vector2.ZERO
 var _flash_timer: float = 0.0
 var _player: Node2D = null
 var _dodge_passable: bool = false
+var _corpse_settled: bool = false
 var _floor_body: Node2D = null
 # Dashed aim line: pre-created Line2D dash segments, laid along the
 # bow -> player direction while aiming ("- - - -"). The old solid
@@ -96,7 +97,11 @@ func set_dodge_passable(passable: bool) -> void:
 	_update_collision()
 
 func _update_collision() -> void:
-	collision_shape.set_deferred("disabled", state == State.DEFEATED or _dodge_passable)
+	# NOTE: DEFEATED does NOT disable collision here. A dead archer
+	# must keep colliding while it falls, or it falls through the
+	# floor forever (the DEFEATED branch disables collision once it
+	# has landed, like the flyer). Respawn re-enables via this call.
+	collision_shape.set_deferred("disabled", _dodge_passable)
 
 func _ready() -> void:
 	health = max_health
@@ -139,8 +144,22 @@ func _physics_process(delta: float) -> void:
 		return
 	if state == State.DEFEATED:
 		# Stay dead until the player respawns at a checkpoint.
+		if _corpse_settled:
+			return
+		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 		if not is_on_floor():
 			velocity.y += get_gravity().y * delta
+		elif absf(velocity.x) < 5.0:
+			# Settled on the floor: stop blocking the player and stop
+			# simulating. Disabling the shape makes is_on_floor() go
+			# false, so without this flag gravity would pull the
+			# corpse through the floor.
+			velocity = Vector2.ZERO
+			collision_shape.set_deferred("disabled", true)
+			_corpse_settled = true
+			return
+		else:
+			velocity.y = 0.0
 		move_and_slide()
 		return
 	if not is_on_floor():
@@ -352,6 +371,10 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 
 func _die() -> void:
 	_set_state(State.DEFEATED, 0.0)
+	# Clear any hit flash: the DEFEATED branch returns before the
+	# flash timer runs, so a leftover 1.8 modulate would stick on
+	# the corpse forever (same fix as the flyer's _die).
+	visual.modulate = Color(1, 1, 1, 1)
 	visual.visible = true
 	visual.texture = DEAD_TEX
 	visual.position = Vector2(0, -12)
@@ -377,6 +400,7 @@ func _respawn() -> void:
 	global_position = _spawn_position
 	velocity = Vector2.ZERO
 	_dodge_passable = false
+	_corpse_settled = false
 	_set_state(State.IDLE, 0.0)
 	_update_collision()
 	_update_hp_label()
