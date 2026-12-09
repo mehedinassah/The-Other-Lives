@@ -105,7 +105,7 @@ offset_top = 24.0
 offset_right = 1240.0
 offset_bottom = 170.0
 text = "THE OTHER LIVES - Test Level (new player mechanics)
-Move: A / D or Arrows (walk 90, run 190 after ~0.25s hold)   Jump: Space / W / Up (press again mid-air = double jump)
+Move: A / D or Arrows (walk 120, run 240 after ~0.2s hold)   Jump: Space / W / Up (press again mid-air = double jump)
 Attack: J or Left Click (chains 1 -> 2 -> 3 finisher)   Spin attack: Shift + Left Click (0.8s cooldown)
 Dash: Shift or K (0.18s, i-frames first 0.12s, 0.45s cooldown)   Crouch: S or Down
 Block: L or Right Click hold (max 1s, 1s cooldown)   Parry: block within 0.18s of a hit

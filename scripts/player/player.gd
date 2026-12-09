@@ -7,7 +7,19 @@ class_name Player
 # Arash transformation, health/gold/checkpoints and the full level reset on
 # respawn are all preserved. What changed:
 #
-# - Walk -> Run: hold a direction ~0.25s, walk (90) becomes run (190).
+# - Walk -> Run: hold a direction ~0.2s, walk (120) becomes run (240).
+#   Phase 1 movement feel (2026-12-09): measured in-game (see
+#   files/verification-publishable-feel-phase1/). Walk 90->120, run
+#   190->240, accel 1400->2000, friction 1800->2600, turn 4200->5200,
+#   run delay 0.25->0.20. Time-to-run 0.37s->0.30s, stop 8.5px->9.2px,
+#   turn drift 6.0px->7.7px. Run 240 is the fastest speed that keeps
+#   the 400px BridgeLong void unskippable: worst case (coyote +
+#   double jump + air dash) reaches ~381px vs the 400px void. Run 260
+#   reaches ~406px and run 280's double jump ALONE reaches 424.7px —
+#   both would let a skilled player skip the bridge entirely, so the
+#   speed is capped here instead of redesigning the void. Jump
+#   velocity (-420) and gravity (980) are UNCHANGED: single jump
+#   93.6px, double jump 187.1px, all vertical clearances preserved.
 # - DASH replaces the old dodge (Shift or K). 0.18s, 420 px/s, 0.45s
 #   cooldown, i-frames for the first 0.12s (no damage, replacing the old
 #   dodge half-damage rule), ghost-trail afterimages, dust, squash/stretch.
@@ -58,12 +70,12 @@ class_name Player
 #   hurt: HURT_TEX (exists). idle/walk/run/attack_1/attack_2/jump/fall/
 #   crouch/dead all exist as hero frames.
 
-@export var walk_speed: float = 90.0
-@export var run_speed: float = 190.0
-@export var run_delay: float = 0.25
+@export var walk_speed: float = 120.0
+@export var run_speed: float = 240.0
+@export var run_delay: float = 0.20
 @export var jump_velocity: float = -420.0
-@export var acceleration: float = 1400.0
-@export var friction: float = 1800.0
+@export var acceleration: float = 2000.0
+@export var friction: float = 2600.0
 @export var attack_cooldown: float = 0.35
 @export var attack_duration: float = 0.15
 @export var heavy_cooldown: float = 0.6
@@ -79,7 +91,7 @@ class_name Player
 @export var block_cooldown: float = 1.0
 @export var parry_window: float = 0.18
 @export var block_move_mult: float = 0.3
-@export var turn_acceleration: float = 4200.0
+@export var turn_acceleration: float = 5200.0
 @export var jump_buffer_time: float = 0.12
 @export var coyote_time: float = 0.1
 @export var dash_buffer_time: float = 0.12
@@ -700,7 +712,7 @@ func _physics_process(delta: float) -> void:
 		elif is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
-			# Walk -> Run: hold a direction ~0.25s to start running.
+			# Walk -> Run: hold a direction ~0.2s to start running.
 			_move_hold_timer += delta
 			_is_running = _move_hold_timer >= run_delay
 			var move_speed: float = run_speed if _is_running else walk_speed
@@ -708,11 +720,12 @@ func _physics_process(delta: float) -> void:
 				move_speed = transformation.current_identity.speed
 			# Turning around (Issue 7): when the input opposes the
 			# current velocity, accelerate much harder. At the plain
-			# 1400 px/s^2 the character slides 11px the wrong way and
-			# needs 0.28s to reach full speed the other way, which
+			# 2000 px/s^2 the character slides ~14px the wrong way and
+			# needs ~0.24s to reach full speed the other way, which
 			# reads as "stuck" when running backwards. The turn
-			# acceleration (4200) cuts that to ~0.09s with ~2px of
-			# wrong-way drift, and D->A behaves exactly like A->D.
+			# acceleration (5200) cuts that to ~0.18s with ~8px of
+			# wrong-way drift (measured in-game, Phase 1 metrics),
+			# and D->A behaves exactly like A->D.
 			var accel: float = acceleration
 			if velocity.x != 0.0 and signf(direction) != signf(velocity.x):
 				accel = turn_acceleration
