@@ -1,0 +1,47 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/skitterer.gd" id="1_skitterer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/skitterer.png" id="2_skitterer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/skitterer_bite.png" id="3_skitterer"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_skitterer"]
+size = Vector2(28, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_skitterer_attack"]
+size = Vector2(40, 20)
+
+[node name="Skitterer" type="CharacterBody2D" groups=["enemy"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_skitterer")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_skitterer")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -10)
+texture_filter = 0
+texture = ExtResource("2_skitterer")
+
+[node name="HpLabel" type="Label" parent="."]
+offset_left = -32.0
+offset_top = -44.0
+offset_right = 32.0
+offset_bottom = -28.0
+text = "HP: 2"
+horizontal_alignment = 1
+
+[node name="AttackArea" type="Area2D" parent="."]
+position = Vector2(20, -10)
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("RectangleShape2D_skitterer_attack")
+
+[node name="AttackVisual" type="Sprite2D" parent="AttackArea"]
+modulate = Color(1, 0.7, 0.3, 1)
+texture_filter = 0
+texture = ExtResource("3_skitterer")

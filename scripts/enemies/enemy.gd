@@ -53,8 +53,9 @@ class_name Enemy
 # machine resets modulate to this tint (never to plain white).
 @export var visual_tint: Color = Color(1, 1, 1, 1)
 # Which 7-frame sprite set this enemy draws from ("swordsman",
-# "shieldbearer" or "duelist"). The variant .tscn files set this; the
-# default is the plain swordsman. Unknown values fall back to swordsman.
+# "shieldbearer", "duelist" or "shambler"). The variant .tscn files set
+# this; the default is the plain swordsman. Unknown values fall back
+# to swordsman.
 @export var sprite_prefix: String = "swordsman"
 
 enum State { IDLE, DETECT, APPROACH, OBSERVE, PREPARE, ATTACK, RECOVER, GUARD, RETREAT, STAGGER, STUNNED, DEFEATED }
@@ -94,6 +95,13 @@ const DUEL_WINDUP_TEX: Texture2D = preload("res://assets/sprites/duelist_windup.
 const DUEL_STRIKE_TEX: Texture2D = preload("res://assets/sprites/duelist_strike.png")
 const DUEL_HURT_TEX: Texture2D = preload("res://assets/sprites/duelist_hurt.png")
 const DUEL_DEAD_TEX: Texture2D = preload("res://assets/sprites/duelist_dead.png")
+const SHAM_IDLE_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler.png")
+const SHAM_WALK_A_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_walk_a.png")
+const SHAM_WALK_B_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_walk_b.png")
+const SHAM_WINDUP_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_windup.png")
+const SHAM_STRIKE_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_strike.png")
+const SHAM_HURT_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_hurt.png")
+const SHAM_DEAD_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_dead.png")
 
 var health: int = 3
 var state: int = State.IDLE
@@ -175,6 +183,14 @@ func _ready() -> void:
 		STRIKE_TEX = DUEL_STRIKE_TEX
 		HURT_TEX = DUEL_HURT_TEX
 		DEAD_TEX = DUEL_DEAD_TEX
+	elif sprite_prefix == "shambler":
+		IDLE_TEX = SHAM_IDLE_TEX
+		WALK_A_TEX = SHAM_WALK_A_TEX
+		WALK_B_TEX = SHAM_WALK_B_TEX
+		WINDUP_TEX = SHAM_WINDUP_TEX
+		STRIKE_TEX = SHAM_STRIKE_TEX
+		HURT_TEX = SHAM_HURT_TEX
+		DEAD_TEX = SHAM_DEAD_TEX
 	_spawn_position = global_position
 	visual.modulate = visual_tint
 	attack_area.monitoring = false

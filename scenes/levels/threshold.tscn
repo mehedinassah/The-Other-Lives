@@ -1,4 +1,4 @@
-[gd_scene load_steps=141 format=3]
+[gd_scene load_steps=145 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -84,6 +84,10 @@
 
 [ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall.png" id="86_crackedwall"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/breakable_door.tscn" id="87_breakdoor"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/shambler.tscn" id="88_shambler"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/lashwraith.tscn" id="89_lashwraith"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/skitterer.tscn" id="90_skitterer"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/hexer.tscn" id="91_hexer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -2608,10 +2612,6 @@ position = Vector2(7000, 656)
 patrol_left = 6800.0
 patrol_right = 7300.0
 
-[node name="SwordsmanA6" parent="." instance=ExtResource("2_enemy")]
-position = Vector2(7900, 688)
-patrol_left = 7700.0
-patrol_right = 8100.0
 
 [node name="SwordsmanA7" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(10800, 656)
@@ -2628,10 +2628,6 @@ position = Vector2(16000, 656)
 patrol_left = 15700.0
 patrol_right = 16100.0
 
-[node name="SwordsmanB8" parent="." instance=ExtResource("2_enemy")]
-position = Vector2(17000, 688)
-patrol_left = 16400.0
-patrol_right = 17200.0
 
 [node name="SwordsmanB9" parent="." instance=ExtResource("2_enemy")]
 position = Vector2(19500, 656)
@@ -2663,15 +2659,7 @@ position = Vector2(37200, 130)
 patrol_left = 37000.0
 patrol_right = 37400.0
 
-[node name="SwordsmanC4" parent="." instance=ExtResource("2_enemy")]
-position = Vector2(41000, 130)
-patrol_left = 40950.0
-patrol_right = 41150.0
 
-[node name="SwordsmanB12" parent="." instance=ExtResource("2_enemy")]
-position = Vector2(23800, 432)
-patrol_left = 23600.0
-patrol_right = 24000.0
 
 [node name="ArcherA" parent="." instance=ExtResource("46_archer")]
 position = Vector2(9790, 352)
@@ -3766,6 +3754,51 @@ patrol_right = 39950.0
 position = Vector2(42250, 270)
 patrol_left = 42150.0
 patrol_right = 42350.0
+
+[node name="ShamblerA1" parent="." instance=ExtResource("88_shambler")]
+position = Vector2(7900, 688)
+patrol_left = 7700.0
+patrol_right = 8100.0
+
+[node name="ShamblerB1" parent="." instance=ExtResource("88_shambler")]
+position = Vector2(17000, 688)
+patrol_left = 16400.0
+patrol_right = 17200.0
+
+[node name="ShamblerA2" parent="." instance=ExtResource("88_shambler")]
+position = Vector2(5900, 448)
+patrol_left = 5800.0
+patrol_right = 5980.0
+
+[node name="LashwraithB1" parent="." instance=ExtResource("89_lashwraith")]
+position = Vector2(23800, 432)
+patrol_left = 23600.0
+patrol_right = 24000.0
+
+[node name="LashwraithC1" parent="." instance=ExtResource("89_lashwraith")]
+position = Vector2(41000, 130)
+patrol_left = 40950.0
+patrol_right = 41150.0
+
+[node name="SkittererB1" parent="." instance=ExtResource("90_skitterer")]
+position = Vector2(26650, 656)
+patrol_left = 26500.0
+patrol_right = 26800.0
+
+[node name="SkittererB2" parent="." instance=ExtResource("90_skitterer")]
+position = Vector2(24500, 656)
+patrol_left = 24300.0
+patrol_right = 24700.0
+
+[node name="HexerA1" parent="." instance=ExtResource("91_hexer")]
+position = Vector2(2800, 656)
+ledge_left = 2700.0
+ledge_right = 2950.0
+
+[node name="HexerC1" parent="." instance=ExtResource("91_hexer")]
+position = Vector2(39400, 130)
+ledge_left = 39300.0
+ledge_right = 39500.0
 
 [node name="TNTCut" parent="." instance=ExtResource("49_tnt")]
 position = Vector2(35530, 200)

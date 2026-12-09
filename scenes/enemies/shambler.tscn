@@ -1,0 +1,59 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/shambler.gd" id="1_shambler"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/shambler.png" id="2_shambler"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/shambler_cleave.png" id="3_shambler"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shambler"]
+size = Vector2(32, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shambler_attack"]
+size = Vector2(44, 28)
+
+[node name="Shambler" type="CharacterBody2D" groups=["enemy"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_shambler")
+max_health = 6
+patrol_speed = 25.0
+chase_speed = 55.0
+detect_range = 280.0
+sword_range = 70.0
+thrust_chance = 0.3
+attack_slash_weight = 0.2
+attack_overhead_weight = 0.7
+attack_thrust_weight = 0.1
+windup_multiplier = 1.4
+overhead_windup_multiplier = 1.6
+sprite_prefix = "shambler"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_shambler")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture_filter = 0
+texture = ExtResource("2_shambler")
+
+[node name="HpLabel" type="Label" parent="."]
+offset_left = -32.0
+offset_top = -72.0
+offset_right = 32.0
+offset_bottom = -52.0
+text = "HP: 6"
+horizontal_alignment = 1
+
+[node name="AttackArea" type="Area2D" parent="."]
+position = Vector2(28, -24)
+collision_layer = 0
+collision_mask = 1
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("RectangleShape2D_shambler_attack")
+
+[node name="AttackVisual" type="Sprite2D" parent="AttackArea"]
+modulate = Color(1, 0.6, 0.5, 1)
+texture_filter = 0
+texture = ExtResource("3_shambler")

@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/hexer.gd" id="1_hexer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/hexer.png" id="2_hexer"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hexer"]
+size = Vector2(32, 48)
+
+[node name="Hexer" type="CharacterBody2D" groups=["enemy"]]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_hexer")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -24)
+shape = SubResource("RectangleShape2D_hexer")
+
+[node name="Visual" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture_filter = 0
+texture = ExtResource("2_hexer")
+
+[node name="HpLabel" type="Label" parent="."]
+offset_left = -32.0
+offset_top = -72.0
+offset_right = 32.0
+offset_bottom = -52.0
+text = "HP: 3"
+horizontal_alignment = 1
