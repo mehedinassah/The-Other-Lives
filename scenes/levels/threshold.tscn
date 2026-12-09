@@ -307,6 +307,21 @@ size = Vector2(104, 24)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_walkway_2b"]
 size = Vector2(1040, 64)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor_roof_a1"]
+size = Vector2(700, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor_roof_a2"]
+size = Vector2(660, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor_roof_b1"]
+size = Vector2(700, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor_roof_b2"]
+size = Vector2(700, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor_roof_c1"]
+size = Vector2(500, 64)
+
 [node name="Threshold" type="Node2D"]
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
@@ -4041,6 +4056,232 @@ shape = SubResource("RectangleShape2D_arenaTall")
 scale = Vector2(0.56, 1.05)
 texture_filter = 0
 texture = ExtResource("27_column")
+
+[node name="CorridorRoofA1" type="StaticBody2D" parent="."]
+position = Vector2(4250, 528)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CorridorRoofA1"]
+shape = SubResource("RectangleShape2D_corridor_roof_a1")
+
+[node name="Visual" type="Sprite2D" parent="CorridorRoofA1"]
+region_enabled = true
+region_rect = Rect2(540, 0, 700, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="CorridorColA1W" type="Sprite2D" parent="."]
+position = Vector2(3932, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorColA1E" type="Sprite2D" parent="."]
+position = Vector2(4568, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorTorchA1" type="Sprite2D" parent="."]
+position = Vector2(3932, 600)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="CorridorFlameA1" type="Node2D" parent="."]
+position = Vector2(3929, 599)
+script = ExtResource("37_torchflame")
+flame_scale = 1.5
+glow_scale = 2.0
+glow_base_alpha = 0.8
+
+[node name="CorridorRoofA2" type="StaticBody2D" parent="."]
+position = Vector2(8930, 548)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CorridorRoofA2"]
+shape = SubResource("RectangleShape2D_corridor_roof_a2")
+
+[node name="Visual" type="Sprite2D" parent="CorridorRoofA2"]
+region_enabled = true
+region_rect = Rect2(540, 40, 660, 24)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="CorridorColA2W" type="Sprite2D" parent="."]
+position = Vector2(8632, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorColA2E" type="Sprite2D" parent="."]
+position = Vector2(9228, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorTorchA2" type="Sprite2D" parent="."]
+position = Vector2(8632, 600)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="CorridorFlameA2" type="Node2D" parent="."]
+position = Vector2(8629, 599)
+script = ExtResource("37_torchflame")
+flame_scale = 1.5
+glow_scale = 2.0
+glow_base_alpha = 0.8
+
+[node name="CorridorRoofB1" type="StaticBody2D" parent="."]
+position = Vector2(12550, 528)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CorridorRoofB1"]
+shape = SubResource("RectangleShape2D_corridor_roof_b1")
+
+[node name="Visual" type="Sprite2D" parent="CorridorRoofB1"]
+region_enabled = true
+region_rect = Rect2(1200, 0, 700, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="CorridorColB1W" type="Sprite2D" parent="."]
+position = Vector2(12232, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorColB1E" type="Sprite2D" parent="."]
+position = Vector2(12868, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorTorchB1" type="Sprite2D" parent="."]
+position = Vector2(12232, 600)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="CorridorFlameB1" type="Node2D" parent="."]
+position = Vector2(12229, 599)
+script = ExtResource("37_torchflame")
+flame_scale = 1.5
+glow_scale = 2.0
+glow_base_alpha = 0.8
+
+[node name="CorridorRoofB2" type="StaticBody2D" parent="."]
+position = Vector2(22750, 528)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CorridorRoofB2"]
+shape = SubResource("RectangleShape2D_corridor_roof_b2")
+
+[node name="Visual" type="Sprite2D" parent="CorridorRoofB2"]
+region_enabled = true
+region_rect = Rect2(1800, 0, 700, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="CorridorColB2W" type="Sprite2D" parent="."]
+position = Vector2(22432, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorColB2E" type="Sprite2D" parent="."]
+position = Vector2(23068, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorTorchB2" type="Sprite2D" parent="."]
+position = Vector2(22432, 600)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="CorridorFlameB2" type="Node2D" parent="."]
+position = Vector2(22429, 599)
+script = ExtResource("37_torchflame")
+flame_scale = 1.5
+glow_scale = 2.0
+glow_base_alpha = 0.8
+
+[node name="CorridorRoofC1" type="StaticBody2D" parent="."]
+position = Vector2(35350, 528)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CorridorRoofC1"]
+shape = SubResource("RectangleShape2D_corridor_roof_c1")
+
+[node name="Visual" type="Sprite2D" parent="CorridorRoofC1"]
+region_enabled = true
+region_rect = Rect2(200, 0, 500, 64)
+texture_filter = 0
+texture = ExtResource("29_ground")
+
+[node name="CorridorColC1W" type="Sprite2D" parent="."]
+position = Vector2(35132, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 48, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorColC1E" type="Sprite2D" parent="."]
+position = Vector2(35568, 608)
+z_index = -1
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 96)
+texture_filter = 0
+texture = ExtResource("83_towertall")
+
+[node name="CorridorTorchC1" type="Sprite2D" parent="."]
+position = Vector2(35132, 600)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("41_walltorcha")
+
+[node name="CorridorFlameC1" type="Node2D" parent="."]
+position = Vector2(35129, 599)
+script = ExtResource("37_torchflame")
+flame_scale = 1.5
+glow_scale = 2.0
+glow_base_alpha = 0.8
+
+
+[node name="SkittererA1" parent="." instance=ExtResource("90_skitterer")]
+position = Vector2(4250, 656)
+patrol_left = 4100.0
+patrol_right = 4400.0
+
+[node name="LashwraithA1" parent="." instance=ExtResource("89_lashwraith")]
+position = Vector2(8950, 656)
+patrol_left = 8800.0
+patrol_right = 9100.0
+
+[node name="HexerB1" parent="." instance=ExtResource("91_hexer")]
+position = Vector2(12850, 656)
+ledge_left = 12800.0
+ledge_right = 12900.0
+
+[node name="ShamblerC1" parent="." instance=ExtResource("88_shambler")]
+position = Vector2(35350, 656)
+patrol_left = 35200.0
+patrol_right = 35500.0
 
 [node name="BossArena" type="Node2D" parent="."]
 script = ExtResource("63_arena")
