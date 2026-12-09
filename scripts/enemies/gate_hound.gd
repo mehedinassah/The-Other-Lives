@@ -245,10 +245,14 @@ func _process(delta: float) -> void:
 		debug_tail_tip = _tail_hitbox.global_position
 
 func _physics_process(delta: float) -> void:
-	if is_nan(global_position.x) or is_nan(global_position.y) or is_nan(velocity.x) or is_nan(velocity.y):
+	if not _pos_is_sane(global_position) or not velocity.is_finite():
 		# Safety net (see the recovery after move_and_slide below):
 		# never freeze on a poisoned transform; restore the last
-		# known-good position and drop to the floor.
+		# known-good position and drop to the floor. This runs before
+		# the _airborne early-return, so recovery works even if the
+		# corruption lands mid-leap; the leap arc itself never leaves
+		# the sane bounds, so there are no false positives.
+		push_warning("GateHound: position out of bounds (%s); recovering to last good position %s." % [str(global_position), str(_last_good_pos)])
 		global_position = _last_good_pos
 		velocity = Vector2.ZERO
 		_snap_to_floor()
@@ -270,21 +274,38 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
 	var _pre_pos := global_position
 	move_and_slide()
-	if is_nan(global_position.x) or is_nan(global_position.y):
+	if not _pos_is_sane(global_position):
 		# move_and_slide() can return NaN when the boss is left floating
 		# beside the player after a slam: it was pushed up onto the
 		# player's head, the player walked away, and the next slide runs
 		# on that stale floor state (observed 2026-12-07: pre_pos
 		# (192.2, 608.7), on_floor=true, overlapping nothing, post
-		# (nan, nan)). Recover instead of freezing: restore the last
-		# good position, drop to the floor, and continue the fight.
-		push_warning("GateHound: move_and_slide returned NaN; recovering to last good position.")
-		global_position = _pre_pos
+		# (nan, nan)). It can also return a huge FINITE position when
+		# the solver shoves the boss out of the world — e.g. wedged
+		# between the player and an arena wall (observed Stage 5 run
+		# 11: y = 5,742,318). Recover instead of freezing: restore the
+		# pre-slide position if it was sane, else the last known-good
+		# one, drop to the floor, and continue the fight.
+		push_warning("GateHound: move_and_slide returned out-of-bounds position %s; recovering." % str(global_position))
+		global_position = _pre_pos if _pos_is_sane(_pre_pos) else _last_good_pos
 		velocity = Vector2.ZERO
 		_snap_to_floor()
-	global_position.x = clamp(global_position.x, arena_left, arena_right)
+	# Half-width-aware arena clamp (Phase 5): the old centre-based
+	# clamp let the boss's BODY overlap the end walls (at Phase III
+	# the half-width is 175px, so the centre could sit at arena_left
+	# with the body 167px inside the portcullis/gate wall). A body
+	# overlapping a wall is the fall-through trigger family (see
+	# above), so the clamp keeps the whole body inside the arena,
+	# exactly like the leap landing clamp (_leap_min_x/_leap_max_x).
+	global_position.x = clampf(global_position.x, _leap_min_x(), _leap_max_x())
 	_slide_off_player()
-	if not is_nan(global_position.x) and not is_nan(global_position.y):
+	# Only a real standing position is a valid recovery target: on
+	# the floor (or a side platform) and inside the sane bounds. A
+	# falling or mid-leap position must never poison the recovery
+	# target (run 11: the old unconditional update recorded the fall
+	# itself, so the net could not have recovered even if it had
+	# checked for huge values).
+	if is_on_floor() and _pos_is_sane(global_position):
 		_last_good_pos = global_position
 
 # If the boss ended up standing on the player (a moving
@@ -306,6 +327,11 @@ func _slide_off_player() -> void:
 			var dir := 1.0 if dx >= 0.0 else -1.0
 			var clear := base_shape_size.x * size_mult * 0.5 + 20.0
 			global_position.x = player.global_position.x + dir * clear
+			# Phase 5: never slide the boss's body into an end wall —
+			# a wall overlap + move_and_slide is the fall-through
+			# trigger family (Stage 5 run 11). The half-width-aware
+			# leap bounds keep the whole body inside the arena.
+			global_position.x = clampf(global_position.x, _leap_min_x(), _leap_max_x())
 			velocity.y = 0.0
 			return
 
@@ -359,6 +385,7 @@ func reset_fight() -> void:
 	_eye_energy = 0.3
 	_squash = Vector2.ONE
 	global_position = _spawn_position
+	_last_good_pos = _spawn_position
 	velocity = Vector2.ZERO
 	_clear_hazards()
 	_apply_size(1.0)
@@ -820,7 +847,12 @@ func _attack_leap() -> void:
 		_telegraph("central")
 		create_tween().tween_property(self, "_squash", Vector2(1.12, 0.82), CROUCH_T)
 		if not await _wait(CROUCH_T):
-			marker.queue_free()
+			# The marker may already be gone: _die() / phase
+			# transitions clear group "boss_hazard" (which the marker
+			# joins), so a boss killed mid-crouch leaves a freed
+			# marker behind — queue_free() on it is a script error.
+			if is_instance_valid(marker):
+				marker.queue_free()
 			return
 		var start := global_position
 		var end := Vector2(_clamp_leap_x(marker.global_position.x), start.y)
@@ -876,6 +908,30 @@ func _leap_max_x() -> float:
 # still work.
 const PLATFORM_ZONES := [Vector2(46400, 46600), Vector2(49400, 49600)]  # (min_x, max_x)
 const MAIN_FLOOR_Y := 130.0
+
+# Out-of-world guard (Phase 5, 2026-12-09): the boss fell through the
+# arena floor once (Stage 5 run 11, T13c: y = 5,742,318) and the fight
+# became unwinnable. The old NaN net only catches NaN, not huge
+# finite values, and _last_good_pos was overwritten every frame, so
+# the recovery target was poisoned too. The arena floor is y=130
+# (bottom 194) and the side platforms are y=54; nothing legitimate
+# puts the boss below y=300 — the deepest solver dip observed while
+# wedged against a wall is y~171, still inside the 64px floor slab.
+# The bound was first set to 900 and PROVED too loose in testing:
+# the boss fell through during a leap landing over a side platform
+# and came to rest on a lower surface at y~899.57, inside the old
+# bound, so the net fired but recovered it to that lower surface
+# instead of the arena floor. 300 sits 106px below the floor bottom
+# and far above any legitimate dip; the highest leap arc peaks at
+# y ~ -170 in Phase III.
+const OUT_OF_WORLD_Y := 300.0
+const OUT_OF_WORLD_TOP_Y := -3000.0
+
+func _pos_is_sane(p: Vector2) -> bool:
+	# A position the boss may legitimately be in: finite, inside the
+	# arena vertically (floor 130, platforms 54, leap arc to ~-170)
+	# and not absurdly far outside it horizontally.
+	return p.is_finite() and p.y < OUT_OF_WORLD_Y and p.y > OUT_OF_WORLD_TOP_Y and p.x > arena_left - 1000.0 and p.x < arena_right + 1000.0
 
 func _clamp_leap_x(x: float) -> float:
 	var clamped := clampf(x, _leap_min_x(), _leap_max_x())
