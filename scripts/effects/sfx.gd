@@ -39,6 +39,8 @@ func _ready() -> void:
 	_players["click"] = _make_player(_make_tone(1500.0, 1500.0, 0.03, 2))
 	_players["crack"] = _make_player(_make_tone(800.0, 200.0, 0.1, 1))
 	_players["thud"] = _make_player(_make_tone(120.0, 60.0, 0.2, 1))
+	# Phase 2 (2026-12-09): woody crunch for a boarded door smashing apart.
+	_players["door_break"] = _make_player(_make_tone(400.0, 70.0, 0.3, 1))
 	# Low rising roar for the Gatekeeper's phase changes.
 	_players["roar"] = _make_player(_make_tone(90.0, 220.0, 0.6, 1))
 	# The swing is a quiet whoosh. The hit sounds are the loud ones.
@@ -114,6 +116,9 @@ func play_crack() -> void:
 
 func play_thud() -> void:
 	_play("thud")
+
+func play_door_break() -> void:
+	_play("door_break")
 
 func play_roar() -> void:
 	_play("roar")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=140 format=3]
+[gd_scene load_steps=141 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="2_enemy"]
@@ -83,6 +83,7 @@
 [ext_resource type="Script" path="res://scripts/puzzles/bridge_puzzle.gd" id="85_bridgepuzzle"]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/hazards/cracked_wall.png" id="86_crackedwall"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/breakable_door.tscn" id="87_breakdoor"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor_left"]
 size = Vector2(1280, 64)
@@ -1801,6 +1802,9 @@ climb_speed = 120.0
 top_dismount_offset = Vector2(-48, 24)
 bottom_dismount_offset = Vector2(0, 0)
 
+[node name="DoorChamber" parent="." instance=ExtResource("87_breakdoor")]
+position = Vector2(6000, 448)
+
 [node name="SpikeTrapA" parent="." instance=ExtResource("54_spike")]
 position = Vector2(8050, 688)
 
@@ -2509,29 +2513,11 @@ scale = Vector2(2, 2)
 texture_filter = 0
 texture = ExtResource("27_column")
 
-[node name="SecretWallL" type="StaticBody2D" parent="."]
-position = Vector2(22600, 400)
+[node name="DoorHeartL" parent="." instance=ExtResource("87_breakdoor")]
+position = Vector2(22600, 432)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SecretWallL"]
-shape = SubResource("RectangleShape2D_secret_wall")
-
-[node name="Visual" type="Sprite2D" parent="SecretWallL"]
-region_enabled = true
-region_rect = Rect2(0, 0, 64, 64)
-texture_filter = 0
-texture = ExtResource("29_ground")
-
-[node name="SecretWallR" type="StaticBody2D" parent="."]
-position = Vector2(23000, 400)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SecretWallR"]
-shape = SubResource("RectangleShape2D_secret_wall")
-
-[node name="Visual" type="Sprite2D" parent="SecretWallR"]
-region_enabled = true
-region_rect = Rect2(0, 0, 64, 64)
-texture_filter = 0
-texture = ExtResource("29_ground")
+[node name="DoorHeartR" parent="." instance=ExtResource("87_breakdoor")]
+position = Vector2(23000, 432)
 
 [node name="SecretRoomLabel" type="Label" parent="."]
 offset_left = 22680.0
@@ -3644,6 +3630,10 @@ region_enabled = true
 region_rect = Rect2(0, 0, 700, 64)
 texture_filter = 0
 texture = ExtResource("29_ground")
+
+[node name="DoorCollapsed" parent="." instance=ExtResource("87_breakdoor")]
+position = Vector2(37932, 130)
+door_height = 64.0
 
 [node name="HiddenFog" type="Sprite2D" parent="."]
 position = Vector2(36650, 114)

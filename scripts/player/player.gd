@@ -1159,6 +1159,21 @@ func _end_attack() -> void:
 func _on_sword_body_entered(body: Node2D) -> void:
 	if body in _hit_bodies:
 		return
+	# Phase 2 (Publishable Feel): breakable doors. A door has
+	# hit_by_sword() instead of take_damage() (so arrows, enemy attacks
+	# and Arash's bolt can never break one by accident). A sword hit
+	# breaks it outright; the door plays its own break FX (debris,
+	# sound, shake, hit-stop), so this returns early after marking the
+	# swing a hit (no whiff penalty). The SwordArea only monitors
+	# during active swing/spin frames, so walking up to a door never
+	# breaks it. The downward-slash bounce still applies.
+	if body.has_method("hit_by_sword"):
+		_hit_bodies.append(body)
+		_attack_hit = true
+		body.hit_by_sword(_attack_damage, facing)
+		if _attack_type == AttackType.DOWNWARD:
+			velocity.y = -200.0
+		return
 	if not body.has_method("take_damage"):
 		return
 	_hit_bodies.append(body)
