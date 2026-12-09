@@ -30,7 +30,12 @@ class_name Archer
 @export var fire_cooldown: float = 1.2
 @export var retreat_speed: float = 100.0
 @export var retreat_range: float = 220.0
-@export var arrow_speed: float = 520.0
+# Halved from 520 (2026-12-09, Publishable Feel): at 520 px/s the
+# arrow outran the player (run 190) and the flight time at combat
+# range was too short to dodge after the shot left the bow, so the
+# arrow felt locked on. Arash's bolt is untouched - its 520 px/s
+# lives in transformation.gd, not here.
+@export var arrow_speed: float = 260.0
 @export var arrow_gravity: float = 500.0
 @export var arrow_range: float = 700.0
 # Ledge the archer retreats along. 0 / 0 means "derive from the spawn
