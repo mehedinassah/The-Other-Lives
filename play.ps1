@@ -15,7 +15,7 @@
 # em-dash) can get mangled when PowerShell reads the file, and a dollar-paren
 # inside a double-quoted string starts a subexpression and breaks parsing.
 # Keep it ASCII, and use the -f format operator for values in parentheses.
-$ExpectedCtex = 260
+$ExpectedCtex = 271
 $GodotExe = "$HOME\Downloads\Godot\Godot_v4.4.1-stable_win64.exe"
 
 Set-Location $PSScriptRoot

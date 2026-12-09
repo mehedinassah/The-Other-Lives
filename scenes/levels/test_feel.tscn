@@ -1,0 +1,378 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Script" path="res://scripts/levels/test_feel.gd" id="2_feel"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_sky_wide.png" id="3_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/moon.png" id="4_moon"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/feel_clouds_wide.png" id="5_clouds"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/feel_mountains_wide.png" id="6_mountains"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/recolored_night-town-background-town.png" id="7_town"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/backgrounds/feel_far_wide.png" id="8_far"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/feel_ground.png" id="9_ground"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/feel_platform_float.png" id="10_float"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/feel_platform_broken_a.png" id="11_broken_a"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/feel_platform_broken_b.png" id="12_broken_b"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/feel_steps.png" id="13_steps"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/feel_banner_long.png" id="14_banner"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_base_recolored.png" id="15_pbase"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_mid_recolored.png" id="16_pmid"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_pillar_top_recolored.png" id="17_ptop"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/lighting/haunted_torch_wall_a_recolored.png" id="18_wtorch"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torch.png" id="19_storch"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/lighting/haunted_candelabra_recolored.png" id="20_candle"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/church_statue.png" id="21_statue"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/architecture/haunted_statue_knight_recolored.png" id="22_knight"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/tilesets/tower_stone_tall.png" id="25_tower"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/fog_tile.png" id="26_fog"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/mist_tile.png" id="27_mist"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/glow_warm.png" id="28_glowwarm"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/glow_violet.png" id="29_glowviolet"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/light_radial.png" id="30_radial"]
+[ext_resource type="Texture2D" path="res://assets/environments/threshold/effects/flame_1.png" id="31_flame"]
+[ext_resource type="FontFile" path="res://assets/fonts/PressStart2P-Regular.ttf" id="32_font"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero/idle_1.png" id="33_hero"]
+
+[sub_resource type="RectangleShape2D" id="Rect_ground"]
+size = Vector2(1024, 192)
+
+[sub_resource type="RectangleShape2D" id="Rect_steps"]
+size = Vector2(224, 160)
+
+[sub_resource type="RectangleShape2D" id="Rect_float"]
+size = Vector2(256, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_broken_a"]
+size = Vector2(144, 48)
+
+[sub_resource type="RectangleShape2D" id="Rect_broken_b"]
+size = Vector2(96, 48)
+
+[node name="TestFeel" type="Node2D"]
+script = ExtResource("2_feel")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.5, 0.5, 0.62, 1)
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+follow_viewport_enabled = true
+
+[node name="Sky" type="Sprite2D" parent="Background"]
+position = Vector2(640, 360)
+light_mask = 2
+texture_filter = 0
+texture = ExtResource("3_sky")
+
+[node name="Clouds" type="Sprite2D" parent="Background"]
+position = Vector2(640, 150)
+light_mask = 2
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 1, 0.7)
+texture = ExtResource("5_clouds")
+
+[node name="Mountains" type="Sprite2D" parent="Background"]
+position = Vector2(640, 300)
+light_mask = 2
+scale = Vector2(2, 2)
+texture_filter = 0
+modulate = Color(0.5, 0.5, 0.75, 0.9)
+texture = ExtResource("6_mountains")
+
+[node name="FarBuildings" type="Sprite2D" parent="Background"]
+position = Vector2(640, 490)
+light_mask = 2
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.75, 0.75, 0.95, 1)
+texture = ExtResource("8_far")
+
+[node name="Town" type="Sprite2D" parent="Background"]
+position = Vector2(640, 467)
+light_mask = 2
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.7, 0.95, 1)
+texture = ExtResource("7_town")
+
+[node name="MoonGlow" type="Sprite2D" parent="Background"]
+position = Vector2(870, 220)
+light_mask = 2
+scale = Vector2(2.5, 2.5)
+texture_filter = 0
+modulate = Color(1.3, 1.35, 1.6, 0.5)
+texture = ExtResource("30_radial")
+
+[node name="Moon" type="Sprite2D" parent="Background"]
+position = Vector2(870, 220)
+light_mask = 2
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+modulate = Color(1.3, 1.3, 1.4, 1)
+texture = ExtResource("4_moon")
+
+[node name="Moonlight" type="PointLight2D" parent="."]
+position = Vector2(870, 220)
+color = Color(0.55, 0.65, 1, 1)
+energy = 0.7
+texture = ExtResource("30_radial")
+texture_scale = 5.0
+
+[node name="TowerSilhouette" type="Sprite2D" parent="."]
+position = Vector2(1040, 580)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+modulate = Color(0.3, 0.3, 0.45, 0.85)
+texture = ExtResource("25_tower")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+position = Vector2(512, 656)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Ground"]
+shape = SubResource("Rect_ground")
+
+[node name="Visual" type="Sprite2D" parent="Ground"]
+texture_filter = 0
+texture = ExtResource("9_ground")
+
+[node name="Steps" type="StaticBody2D" parent="."]
+position = Vector2(342, 480)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Steps"]
+shape = SubResource("Rect_steps")
+
+[node name="Visual" type="Sprite2D" parent="Steps"]
+texture_filter = 0
+texture = ExtResource("13_steps")
+
+[node name="PillarBase" type="Sprite2D" parent="."]
+position = Vector2(270, 376)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("15_pbase")
+
+[node name="PillarMid" type="Sprite2D" parent="."]
+position = Vector2(270, 328)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("16_pmid")
+
+[node name="PillarTop" type="Sprite2D" parent="."]
+position = Vector2(270, 280)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("17_ptop")
+
+[node name="Banner" type="Sprite2D" parent="." groups=["banner"]]
+position = Vector2(300, 264)
+offset = Vector2(0, 96)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(1.25, 1.25, 1.25, 1)
+texture = ExtResource("14_banner")
+
+[node name="Torch1Wall" type="Sprite2D" parent="."]
+position = Vector2(270, 300)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("18_wtorch")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="Torch1Flame" type="Sprite2D" parent="Overlay" groups=["flame"]]
+position = Vector2(85, 174)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+texture = ExtResource("31_flame")
+
+[node name="Torch1Light" type="PointLight2D" parent="." groups=["torch_light"]]
+position = Vector2(270, 288)
+color = Color(1, 0.62, 0.12, 1)
+energy = 2.5
+texture = ExtResource("30_radial")
+texture_scale = 1.6
+
+[node name="PlatformFloat" type="StaticBody2D" parent="."]
+position = Vector2(608, 452)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformFloat"]
+shape = SubResource("Rect_float")
+
+[node name="Visual" type="Sprite2D" parent="PlatformFloat"]
+texture_filter = 0
+texture = ExtResource("10_float")
+
+[node name="Candelabra" type="Sprite2D" parent="."]
+position = Vector2(520, 400)
+scale = Vector2(3, 3)
+texture_filter = 0
+texture = ExtResource("20_candle")
+
+[node name="CandleFlame" type="Sprite2D" parent="Overlay" groups=["flame"]]
+position = Vector2(460, 321)
+scale = Vector2(1, 1)
+texture_filter = 0
+texture = ExtResource("31_flame")
+
+[node name="CandleLight" type="PointLight2D" parent="." groups=["torch_light"]]
+position = Vector2(520, 388)
+color = Color(1, 0.62, 0.12, 1)
+energy = 3.0
+texture = ExtResource("30_radial")
+texture_scale = 1.3
+
+[node name="BrokenA" type="StaticBody2D" parent="."]
+position = Vector2(772, 502)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BrokenA"]
+shape = SubResource("Rect_broken_a")
+
+[node name="Visual" type="Sprite2D" parent="BrokenA"]
+texture_filter = 0
+texture = ExtResource("11_broken_a")
+
+[node name="BrokenB" type="StaticBody2D" parent="."]
+position = Vector2(932, 502)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BrokenB"]
+shape = SubResource("Rect_broken_b")
+
+[node name="Visual" type="Sprite2D" parent="BrokenB"]
+texture_filter = 0
+texture = ExtResource("12_broken_b")
+
+[node name="Torch2Standing" type="Sprite2D" parent="."]
+position = Vector2(620, 528)
+texture_filter = 0
+texture = ExtResource("19_storch")
+
+[node name="Torch2Flame" type="Sprite2D" parent="Overlay" groups=["flame"]]
+position = Vector2(610, 510)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+texture = ExtResource("31_flame")
+
+[node name="Torch2Light" type="PointLight2D" parent="." groups=["torch_light"]]
+position = Vector2(620, 532)
+color = Color(1, 0.62, 0.12, 1)
+energy = 5.0
+texture = ExtResource("30_radial")
+texture_scale = 1.6
+
+[node name="Torch3Base" type="Sprite2D" parent="."]
+position = Vector2(1010, 536)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("15_pbase")
+
+[node name="Torch3Top" type="Sprite2D" parent="."]
+position = Vector2(1010, 488)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("17_ptop")
+
+[node name="Torch3Wall" type="Sprite2D" parent="."]
+position = Vector2(1010, 490)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.7, 0.85, 0.7, 1)
+texture = ExtResource("18_wtorch")
+
+[node name="Torch3Flame" type="Sprite2D" parent="Overlay" groups=["flame"]]
+position = Vector2(1195, 459)
+scale = Vector2(1.5, 1.5)
+texture_filter = 0
+texture = ExtResource("31_flame")
+
+[node name="Torch3Light" type="PointLight2D" parent="." groups=["torch_light"]]
+position = Vector2(1010, 540)
+color = Color(1, 0.62, 0.12, 1)
+energy = 5.0
+texture = ExtResource("30_radial")
+texture_scale = 1.6
+
+[node name="Statue" type="Sprite2D" parent="."]
+position = Vector2(445, 474)
+rotation = 0.12
+texture_filter = 0
+texture = ExtResource("21_statue")
+
+[node name="Knight" type="Sprite2D" parent="."]
+position = Vector2(700, 536)
+scale = Vector2(3, 3)
+texture_filter = 0
+modulate = Color(0.85, 0.95, 0.8, 1)
+texture = ExtResource("22_knight")
+
+[node name="MagicLight" type="PointLight2D" parent="." groups=["magic_light"]]
+position = Vector2(700, 532)
+color = Color(0.55, 0.45, 1, 1)
+energy = 0.5
+texture = ExtResource("30_radial")
+texture_scale = 1.5
+
+[node name="ChasmLight" type="PointLight2D" parent="." groups=["magic_light"]]
+position = Vector2(1030, 606)
+color = Color(0.55, 0.45, 1, 1)
+energy = 0.4
+texture = ExtResource("30_radial")
+texture_scale = 1.2
+
+[node name="Hero" type="Sprite2D" parent="."]
+position = Vector2(660, 560)
+offset = Vector2(0, -24)
+texture_filter = 0
+texture = ExtResource("33_hero")
+
+[node name="Fog1" type="Sprite2D" parent="Overlay" groups=["fog"]]
+position = Vector2(280, 582)
+texture_filter = 0
+modulate = Color(0.65, 0.7, 0.9, 0.55)
+texture = ExtResource("26_fog")
+
+[node name="Fog2" type="Sprite2D" parent="Overlay" groups=["fog"]]
+position = Vector2(730, 588)
+texture_filter = 0
+modulate = Color(0.65, 0.7, 0.9, 0.55)
+texture = ExtResource("26_fog")
+
+[node name="Fog3" type="Sprite2D" parent="Overlay" groups=["fog"]]
+position = Vector2(1105, 585)
+texture_filter = 0
+modulate = Color(0.65, 0.7, 0.9, 0.55)
+texture = ExtResource("26_fog")
+
+[node name="Mist" type="Sprite2D" parent="Overlay" groups=["fog"]]
+position = Vector2(955, 630)
+texture_filter = 0
+modulate = Color(0.7, 0.75, 0.95, 0.5)
+texture = ExtResource("27_mist")
+
+[node name="ChasmFog" type="Sprite2D" parent="Overlay" groups=["fog"]]
+position = Vector2(1270, 690)
+texture_filter = 0
+modulate = Color(0.65, 0.7, 0.9, 0.6)
+texture = ExtResource("26_fog")
+
+[node name="Camera2D" type="Camera2D" parent="." groups=["camera"]]
+position = Vector2(640, 400)
+zoom = Vector2(1.5, 1.5)
+
+[node name="LabelLayer" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="TestLabel" type="Label" parent="LabelLayer"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 700.0
+offset_bottom = 36.0
+theme_override_fonts/font = ExtResource("32_font")
+theme_override_font_sizes/font_size = 10
+modulate = Color(1, 1, 1, 0.75)
+text = "TEST FEEL - proof scene, not the real level"
