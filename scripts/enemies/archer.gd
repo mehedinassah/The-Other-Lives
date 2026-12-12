@@ -190,6 +190,13 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player == null:
 			_player = get_parent().get_node_or_null("Player")
+		if _player != null:
+			# The player body shares the terrain's collision layer, so
+			# without this exception move_and_slide() treats the player
+			# as a wall: dropping onto an enemy squeezes it into the
+			# floor. The player never collides with enemies (its mask
+			# excludes their layer), so this collision is one-way noise.
+			add_collision_exception_with(_player as CollisionObject2D)
 
 	var distance: float = 9999.0
 	var to_player: float = 0.0
@@ -247,6 +254,18 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE, 0.0)
 
 	_update_animation()
+	# Soft separation: if the player drops onto (or walks into) this
+	# enemy, step aside instead of sharing the same spot. Direction
+	# is away from the player's centre; stunned enemies stay put
+	# until they recover.
+	if _player != null and state != State.DEFEATED and state != State.STUNNED:
+		var sep_dx: float = global_position.x - _player.global_position.x
+		var sep_dy: float = global_position.y - _player.global_position.y
+		if absf(sep_dx) < 36.0 and absf(sep_dy) < 52.0:
+			var sep_dir: float = signf(sep_dx)
+			if sep_dir == 0.0:
+				sep_dir = 1.0 if visual.scale.x >= 0.0 else -1.0
+			velocity.x = sep_dir * 180.0
 	move_and_slide()
 	# Stay on the ledge: knockback and retreat can never push the
 	# archer off its post (it has nowhere to go on the floor).
@@ -324,12 +343,17 @@ func _fire() -> void:
 	var start: Vector2 = global_position + Vector2(20.0 * visual.scale.x, -24.0)
 	var target: Vector2 = _player.global_position + Vector2(0, -24.0)
 	var dx: float = target.x - start.x
+	var dy: float = target.y - start.y
 	# Ballistic aim: pick the initial vertical velocity so the arc
-	# lands on the player's chest after crossing the horizontal gap.
-	var flight_time: float = absf(dx) / arrow_speed
+	# lands on the player's chest. Flight time comes from the TOTAL
+	# distance, not just the horizontal gap: with dx alone, a player
+	# directly below collapses flight_time to ~0 and the solved
+	# velocity_y explodes to thousands of px/s straight down. Level
+	# shots (dy = 0) are unchanged; downward shots lob in dodgeably.
+	var flight_time: float = Vector2(dx, dy).length() / arrow_speed
 	if flight_time < 0.05:
 		flight_time = 0.05
-	var velocity_y: float = (target.y - start.y) / flight_time - 0.5 * arrow_gravity * flight_time
+	var velocity_y: float = dy / flight_time - 0.5 * arrow_gravity * flight_time
 	var arrow: Area2D = ARROW_SCENE.instantiate()
 	get_parent().add_child(arrow)
 	# The arrow leaves the bow just above the archer's own ledge and
@@ -341,7 +365,11 @@ func _fire() -> void:
 	arrow.ignore_body = _floor_body
 	arrow.global_position = start
 	arrow.direction = 1.0 if dx >= 0.0 else -1.0
-	arrow.speed = arrow_speed
+	# Horizontal speed matched to the flight time so the arrow
+	# arrives over the player as it drops to chest height. Equals
+	# arrow_speed for level shots; near-vertical shots drift slowly
+	# sideways instead of spearing down.
+	arrow.speed = absf(dx) / flight_time
 	arrow.damage = 1
 	arrow.gravity_strength = arrow_gravity
 	arrow.velocity_y = velocity_y
