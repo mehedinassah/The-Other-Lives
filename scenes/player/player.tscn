@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/systems/transformation.gd" id="5_transform"]
@@ -16,6 +16,12 @@ size = Vector2(32, 28)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
 size = Vector2(44, 28)
 
+[sub_resource type="Shader" id="Shader_outline"]
+code = "shader_type canvas_item;\n\n// Light-blue rim around Arash, so his dark navy sprite reads against the\n// dark background. Samples the 8 neighbours: if this pixel is transparent\n// but a neighbour is opaque, draw the outline colour there.\nuniform vec4 outline_color : source_color = vec4(0.65, 0.8, 1.0, 1.0);\nuniform float outline_size : hint_range(0.0, 4.0) = 1.5;\n\nvoid fragment() {\n\tvec4 tex = texture(TEXTURE, UV);\n\tvec2 px = TEXTURE_PIXEL_SIZE * outline_size;\n\tfloat a = 0.0;\n\ta = max(a, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);\n\ta = max(a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a);\n\ta = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);\n\ta = max(a, texture(TEXTURE, UV - vec2(0.0, px.y)).a);\n\ta = max(a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);\n\ta = max(a, texture(TEXTURE, UV - vec2(px.x, px.y)).a);\n\ta = max(a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);\n\ta = max(a, texture(TEXTURE, UV - vec2(px.x, -px.y)).a);\n\tif (tex.a < 0.05 && a > 0.05) {\n\t\tCOLOR = vec4(outline_color.rgb, outline_color.a * a);\n\t} else {\n\t\tCOLOR = tex;\n\t}\n}\n"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
+shader = SubResource("Shader_outline")
+
 [node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 1
 collision_mask = 1
@@ -32,6 +38,7 @@ shape = SubResource("RectangleShape2D_player_crouch")
 
 [node name="Visual" type="Sprite2D" parent="."]
 position = Vector2(0, -24)
+material = SubResource("ShaderMaterial_outline")
 texture_filter = 0
 texture = ExtResource("2_player")
 

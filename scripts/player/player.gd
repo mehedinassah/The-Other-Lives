@@ -36,6 +36,10 @@ class_name Player
 #   Perfect parry (hit within the first 0.18s of block_start) = 0 damage,
 #   flash, hit-stop, enemy staggered 1.5s. Normal block = damage reduced
 #   80% (fractional damage accumulates, so 5 blocked dmg-1 hits = 1 HP).
+#   Mid-air parry: block also works in the air, 1 air parry per jump
+#   (reset on landing). While air-blocking you fall slowly (clamped to
+#   air_block_fall_speed) and a perfect air parry gives a small bounce
+#   and restores one air jump, so you can recover after the parry.
 #   take_hit(damage, from_direction) is the new entry point; the old
 #   take_damage(amount, from_direction) still works (it routes here).
 # - Spin attack (Shift + Left Click): 360 spinning slash, circular hitbox,
@@ -80,10 +84,16 @@ class_name Player
 @export var attack_duration: float = 0.15
 @export var heavy_cooldown: float = 0.6
 @export var heavy_duration: float = 0.25
-@export var dash_speed: float = 420.0
-@export var dash_time: float = 0.18
+@export var dash_speed: float = 600.0
+@export var dash_time: float = 0.20
 @export var dash_cooldown: float = 0.45
 @export var dash_iframes: float = 0.12
+# Ledge mantle: the highest a ledge can be above Arash's feet
+# and still be climbed onto (he is 48px tall).
+@export var mantle_height: float = 40.0
+# Drop-through: how long floor snap stays off after dropping
+# through a one-way platform, so it cannot re-grab him.
+@export var drop_through_time: float = 0.25
 @export var spin_cooldown: float = 0.8
 @export var spin_duration: float = 0.3
 @export var combo_window: float = 0.45
@@ -91,6 +101,9 @@ class_name Player
 @export var block_cooldown: float = 1.0
 @export var parry_window: float = 0.18
 @export var block_move_mult: float = 0.3
+@export var air_parries_per_jump: int = 1
+@export var air_block_fall_speed: float = 120.0
+@export var air_parry_bounce: float = 200.0
 @export var turn_acceleration: float = 5200.0
 @export var jump_buffer_time: float = 0.12
 @export var coyote_time: float = 0.1
@@ -213,6 +226,8 @@ var _sword_was_active: bool = false
 var _combo_count: int = 0
 var _combo_timer: float = 0.0
 var _dash_timer: float = 0.0
+var _mantle_cooldown_timer: float = 0.0
+var _drop_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_direction: float = 1.0
 var _dash_forward: bool = true
@@ -230,6 +245,7 @@ var _flash_timer: float = 0.0
 var _block_timer: float = 1.0
 var _block_cooldown_timer: float = 0.0
 var _was_blocking: bool = false
+var _air_parries_used: int = 0
 var _parry_timer: float = 0.0
 var _block_start_timer: float = 0.0
 var _parry_label_timer: float = 0.0
@@ -509,6 +525,7 @@ func _physics_process(delta: float) -> void:
 	var was_on_floor: bool = is_on_floor()
 	if was_on_floor:
 		_jumps_used = 0
+		_air_parries_used = 0
 		_coyote_timer = coyote_time
 	if not was_on_floor:
 		velocity.y += get_gravity().y * delta
@@ -532,6 +549,11 @@ func _physics_process(delta: float) -> void:
 		_spin_cooldown_timer -= delta
 	if _block_cooldown_timer > 0.0:
 		_block_cooldown_timer -= delta
+	if _mantle_cooldown_timer > 0.0:
+		_mantle_cooldown_timer -= delta
+	if _drop_timer > 0.0:
+		_drop_timer -= delta
+	floor_snap_length = 0.0 if _drop_timer > 0.0 else 0.1
 	if _invuln_timer > 0.0:
 		_invuln_timer -= delta
 	if _land_timer > 0.0:
@@ -605,10 +627,18 @@ func _physics_process(delta: float) -> void:
 	# the parry window: 0.18s during which a hit is a parry, not a block.
 	if Input.is_action_just_pressed("block"):
 		_parry_timer = parry_window
-	var want_block: bool = Input.is_action_pressed("block") and is_on_floor() and not is_dashing and not is_spinning and not is_crouching and not is_climbing and _block_cooldown_timer <= 0.0
+	# Mid-air parry: no is_on_floor() gate any more. Ground blocks are
+	# unlimited (timer/cooldown still apply); air blocks are limited to
+	# air_parries_per_jump per jump. _was_blocking keeps a block that
+	# already started alive, so starting an air block doesn't end it
+	# on the very next frame once _air_parries_used has been spent.
+	# Climbing still blocks: no block while on a ladder/chain.
+	var want_block: bool = Input.is_action_pressed("block") and not is_dashing and not is_spinning and not is_crouching and not is_climbing and _block_cooldown_timer <= 0.0 and (_was_blocking or is_on_floor() or _air_parries_used < air_parries_per_jump)
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
+			if not is_on_floor():
+				_air_parries_used += 1
 			_block_start_fx()
 		_block_timer -= delta
 		if _block_timer <= 0.0:
@@ -624,6 +654,11 @@ func _physics_process(delta: float) -> void:
 			_block_timer = block_max_time
 			_block_end_fx()
 	_was_blocking = is_blocking
+	# Slow hover while air-blocking, so the parry is usable instead of
+	# a straight plummet. Gravity still applies; this just caps the
+	# fall speed while the shield is up in the air.
+	if is_blocking and not is_on_floor():
+		velocity.y = minf(velocity.y, air_block_fall_speed)
 	block_visual.visible = is_blocking
 	if is_blocking:
 		block_visual.position = Vector2(20.0 * facing, -24.0)
@@ -698,11 +733,23 @@ func _physics_process(delta: float) -> void:
 			# A jump pressed during the spin fires now (Issue 8).
 			_try_jump()
 	else:
-		# Jump (buffered, Issue 8): _try_jump() fires a press made up
-		# to 0.12s ago, from the floor, in coyote time, or as the
-		# double jump — and jumping from a crouch is allowed (the old
-		# `not is_crouching` gate ate the press).
-		_try_jump()
+		# Drop through a one-way platform (Dead Cells style): hold
+		# Down and press Jump while standing on one. The 4px nudge
+		# puts his feet below the platform's top surface, and a
+		# one-way shape only collides from above, so he falls
+		# through instead of landing back on it. On solid ground
+		# Down + Jump is just a normal jump.
+		if is_on_floor() and Input.is_action_pressed("crouch") and _jump_buffer_timer > 0.0 and _standing_on_one_way():
+			_drop_timer = drop_through_time
+			_jump_buffer_timer = 0.0
+			position.y += 4.0
+			velocity.y = 60.0
+		else:
+			# Jump (buffered, Issue 8): _try_jump() fires a press made up
+			# to 0.12s ago, from the floor, in coyote time, or as the
+			# double jump — and jumping from a crouch is allowed (the old
+			# `not is_crouching` gate ate the press).
+			_try_jump()
 		var direction: float = Input.get_axis("move_left", "move_right")
 		if is_blocking:
 			# Blocking: slow shuffle at 30% walk speed, no run, no attack.
@@ -751,8 +798,10 @@ func _physics_process(delta: float) -> void:
 
 	_was_in_air = not was_on_floor
 	move_and_slide()
+	_try_mantle()
 
 	if _was_in_air and is_on_floor():
+		_air_parries_used = 0
 		_land_timer = 0.14 if _fall_velocity > 350.0 else 0.08
 		_squash(Vector2(1.15, 0.85), 0.14)
 		_fall_velocity = 0.0
@@ -1009,6 +1058,51 @@ func _try_jump() -> void:
 		var dj_sfx: Node = _sfx()
 		if dj_sfx != null and dj_sfx.has_method("play_jump"):
 			dj_sfx.play_jump()
+
+# One-way platform underfoot? The floor from the last
+# move_and_slide is in group "one_way_platform" (every floating
+# platform in threshold.tscn). Used for Down + Jump drop-through.
+func _standing_on_one_way() -> bool:
+	for i in get_slide_collision_count():
+		var collider: Node = get_slide_collision(i).get_collider()
+		if collider != null and collider.is_in_group("one_way_platform"):
+			return true
+	return false
+
+# Ledge mantle (auto-climb): in the air, pressed against a wall, and
+# holding toward it — if the ledge top is within mantle_height above
+# his feet, pull him up onto it. No extra button; holding toward the
+# ledge is the intent. Only while falling or at the jump apex, so a
+# fast upward jump that would clear the ledge anyway is left alone.
+func _try_mantle() -> void:
+	if is_on_floor() or is_dashing or is_spinning or is_dead:
+		return
+	if _mantle_cooldown_timer > 0.0 or velocity.y < -50.0:
+		return
+	if not is_on_wall():
+		return
+	var dir: float = Input.get_axis("move_left", "move_right")
+	if dir == 0.0:
+		return
+	if signf(dir) != -signf(get_wall_normal().x):
+		return
+	# Step up in 8px increments: the first height where moving
+	# forward is free is the ledge top — pull up onto it. If moving
+	# up itself is blocked (overhang / ceiling), there is no mantle.
+	var step: float = 8.0
+	var steps: int = int(mantle_height / step)
+	for i in range(1, steps + 1):
+		var up: Vector2 = Vector2(0, -step * float(i))
+		if test_move(global_transform, up):
+			return
+		var raised: Transform2D = global_transform.translated(up)
+		if test_move(raised, Vector2(dir * 20.0, 0.0)):
+			continue
+		global_position += up + Vector2(dir * 20.0, 0.0)
+		velocity.y = 0.0
+		_mantle_cooldown_timer = 0.35
+		_spawn_dust()
+		return
 
 # ---------------- Dash ----------------
 func _start_dash() -> void:
@@ -1300,12 +1394,15 @@ func _block_end_fx() -> void:
 	tw.tween_property(block_visual, "modulate:a", 0.0, 0.1)
 
 # ---------------- Taking damage ----------------
-func take_damage(amount: int, from_direction: float) -> void:
+# from_projectile marks ranged hits (arrows, hex orbs, egg bursts):
+# parrying one negates/reflects it but never stuns the caster, who
+# was never hit. Only a parried melee swing stuns the attacker.
+func take_damage(amount: int, from_direction: float, from_projectile: bool = false) -> void:
 	# Kept for every caller (enemies, hazards, projectiles): routes into
 	# the prompt's take_hit, which owns block / parry / i-frames / hurt.
-	take_hit(amount, from_direction)
+	take_hit(amount, from_direction, from_projectile)
 
-func take_hit(damage: int, from_direction: float) -> String:
+func take_hit(damage: int, from_direction: float, from_projectile: bool = false) -> String:
 	if is_dead:
 		return "dodged"
 	# Stage 1 climbing: a hit knocks the player off the climbable.
@@ -1317,7 +1414,8 @@ func take_hit(damage: int, from_direction: float) -> String:
 	if _invuln_timer > 0.0:
 		return "dodged"
 	# Perfect parry: block pressed within 0.18s of the hit, facing the
-	# attacker. No damage, PARRY! shows, attacker stunned for 1.5s.
+	# attacker. No damage, PARRY! shows; a parried melee swing also
+	# stuns the attacker for 1.5s (ranged hits never stun the caster).
 	if is_blocking and _parry_timer > 0.0 and facing == -from_direction:
 		parry_label.text = "PARRY!"
 		_parry_label_timer = 0.6
@@ -1331,7 +1429,13 @@ func take_hit(damage: int, from_direction: float) -> String:
 		if sfx != null and sfx.has_method("play_parry"):
 			sfx.play_parry()
 		_camera_shake(2.0, 0.12)
-		_stun_nearest_enemy(1.5)
+		if not from_projectile:
+			_stun_nearest_enemy(1.5)
+		if not is_on_floor():
+			# Air parry reward: small bounce + one air jump back, so a
+			# successful parry can save you instead of leaving you falling.
+			velocity.y = -air_parry_bounce
+			_jumps_used = mini(_jumps_used, 1)
 		return "parried"
 	# Normal block: damage reduced 80%, small pushback, shield flash.
 	# Fractional damage accumulates (5 blocked dmg-1 hits = 1 HP lost).

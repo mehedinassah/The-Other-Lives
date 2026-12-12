@@ -1,9 +1,11 @@
 extends Node2D
 class_name WindowFlicker
 
-# Town windows that flicker very occasionally, never all at once.
+# Town windows that flicker occasionally, never all at once.
+# Was 20-40s between flickers, so a playtest almost never saw one.
+# Now 6-12s, with a longer dark hold, so the town visibly feels inhabited.
 # A dark overlay (the colour of the unlit building) sits over a lit window.
-# On a long random timer (20-40s) one window at a time fades dark for a
+# On a random timer (6-12s) one window at a time fades dark for a
 # moment, then lights up again. Only one window flickers at a time, so the
 # town feels inhabited without becoming a light show.
 
@@ -19,7 +21,7 @@ var _active: int = -1
 var _dark_hold: float = 0.0
 
 func _ready() -> void:
-	_wait = randf_range(20.0, 40.0)
+	_wait = randf_range(6.0, 12.0)
 	var tex := _make_dark_texture()
 	for pos in window_positions:
 		var s := Sprite2D.new()
@@ -49,7 +51,7 @@ func _process(delta: float) -> void:
 		if a >= 1.0:
 			a = 1.0
 			_state = "dark"
-			_dark_hold = randf_range(0.5, 1.5)
+			_dark_hold = randf_range(1.0, 2.0)
 			_timer = 0.0
 		s.modulate = Color(dark_color, a)
 	elif _state == "dark":
@@ -63,6 +65,6 @@ func _process(delta: float) -> void:
 			a = 0.0
 			_state = "idle"
 			_active = -1
-			_wait = randf_range(20.0, 40.0)
+			_wait = randf_range(6.0, 12.0)
 			_timer = 0.0
 		s.modulate = Color(dark_color, a)
