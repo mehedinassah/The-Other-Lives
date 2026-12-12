@@ -147,6 +147,13 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player == null:
 			_player = get_parent().get_node_or_null("Player")
+		if _player != null:
+			# The player body shares the terrain's collision layer, so
+			# without this exception move_and_slide() treats the player
+			# as a wall: dropping onto an enemy squeezes it into the
+			# floor. The player never collides with enemies (its mask
+			# excludes their layer), so this collision is one-way noise.
+			add_collision_exception_with(_player as CollisionObject2D)
 
 	var distance: float = 9999.0
 	var to_player: float = 0.0
@@ -208,6 +215,18 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE, 0.0)
 
 	_update_animation(delta)
+	# Soft separation: if the player drops onto (or walks into) this
+	# enemy, step aside instead of sharing the same spot. Direction
+	# is away from the player's centre; stunned enemies stay put
+	# until they recover.
+	if _player != null and state != State.DEFEATED and state != State.STUNNED:
+		var sep_dx: float = global_position.x - _player.global_position.x
+		var sep_dy: float = global_position.y - _player.global_position.y
+		if absf(sep_dx) < 36.0 and absf(sep_dy) < 52.0:
+			var sep_dir: float = signf(sep_dx)
+			if sep_dir == 0.0:
+				sep_dir = 1.0 if visual.scale.x >= 0.0 else -1.0
+			velocity.x = sep_dir * 180.0
 	move_and_slide()
 	# Stay on the ledge: knockback and retreat can never push the
 	# hexer off its post (it has nowhere to go on the floor).

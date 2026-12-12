@@ -189,6 +189,10 @@ func _ready() -> void:
 	_spawn_position = global_position
 	_last_good_pos = global_position
 	player = get_tree().get_first_node_in_group("player")
+	if player != null:
+		# See enemy.gd: never let move_and_slide() treat the player
+		# body as a wall and squeeze the boss into the floor.
+		add_collision_exception_with(player as CollisionObject2D)
 	body_col.shape = body_col.shape.duplicate()
 	hurt_col.shape = hurt_col.shape.duplicate()
 	_make_dot_textures()
