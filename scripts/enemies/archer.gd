@@ -190,6 +190,13 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player")
 		if _player == null:
 			_player = get_parent().get_node_or_null("Player")
+		if _player != null:
+			# The player body shares the terrain's collision layer, so
+			# without this exception move_and_slide() treats the player
+			# as a wall: dropping onto an enemy squeezes it into the
+			# floor. The player never collides with enemies (its mask
+			# excludes their layer), so this collision is one-way noise.
+			add_collision_exception_with(_player as CollisionObject2D)
 
 	var distance: float = 9999.0
 	var to_player: float = 0.0
