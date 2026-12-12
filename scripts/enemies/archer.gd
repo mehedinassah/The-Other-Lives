@@ -324,12 +324,17 @@ func _fire() -> void:
 	var start: Vector2 = global_position + Vector2(20.0 * visual.scale.x, -24.0)
 	var target: Vector2 = _player.global_position + Vector2(0, -24.0)
 	var dx: float = target.x - start.x
+	var dy: float = target.y - start.y
 	# Ballistic aim: pick the initial vertical velocity so the arc
-	# lands on the player's chest after crossing the horizontal gap.
-	var flight_time: float = absf(dx) / arrow_speed
+	# lands on the player's chest. Flight time comes from the TOTAL
+	# distance, not just the horizontal gap: with dx alone, a player
+	# directly below collapses flight_time to ~0 and the solved
+	# velocity_y explodes to thousands of px/s straight down. Level
+	# shots (dy = 0) are unchanged; downward shots lob in dodgeably.
+	var flight_time: float = Vector2(dx, dy).length() / arrow_speed
 	if flight_time < 0.05:
 		flight_time = 0.05
-	var velocity_y: float = (target.y - start.y) / flight_time - 0.5 * arrow_gravity * flight_time
+	var velocity_y: float = dy / flight_time - 0.5 * arrow_gravity * flight_time
 	var arrow: Area2D = ARROW_SCENE.instantiate()
 	get_parent().add_child(arrow)
 	# The arrow leaves the bow just above the archer's own ledge and
@@ -341,7 +346,11 @@ func _fire() -> void:
 	arrow.ignore_body = _floor_body
 	arrow.global_position = start
 	arrow.direction = 1.0 if dx >= 0.0 else -1.0
-	arrow.speed = arrow_speed
+	# Horizontal speed matched to the flight time so the arrow
+	# arrives over the player as it drops to chest height. Equals
+	# arrow_speed for level shots; near-vertical shots drift slowly
+	# sideways instead of spearing down.
+	arrow.speed = absf(dx) / flight_time
 	arrow.damage = 1
 	arrow.gravity_strength = arrow_gravity
 	arrow.velocity_y = velocity_y
