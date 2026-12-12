@@ -211,13 +211,23 @@ func _physics_process(delta: float) -> void:
 	if global_position.y > 900.0 and state != State.DEFEATED:
 		_respawn()
 		return
+	if _dodge_passable:
+		# The player's dash disables this enemy's shape so Arash
+		# can pass through — but a disabled shape also removes
+		# the floor under it. Hold vertical motion while passable,
+		# or gravity would sink the enemy through the floor for
+		# the length of the dash. Gravity is guarded below, and
+		# the corpse-settle check is skipped while passable.
+		velocity.y = 0.0
 	if state == State.DEFEATED:
 		# Stay dead until the player respawns at a checkpoint: the
 		# corpse falls and settles, but never comes back on a timer.
 		if _corpse_settled:
 			return
 		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
-		if not is_on_floor():
+		if _dodge_passable:
+			velocity.y = 0.0
+		elif not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		elif absf(velocity.x) < 5.0:
 			# Settled on the floor: stop blocking the player and stop
@@ -232,7 +242,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		move_and_slide()
 		return
-	if not is_on_floor():
+	if not is_on_floor() and not _dodge_passable:
 		velocity.y += get_gravity().y * delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
@@ -479,7 +489,7 @@ func _on_attack_body_entered(body: Node2D) -> void:
 			_stun_after_strike = true
 	body.take_damage(int(_attack_data["damage"]), direction)
 
-func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false) -> void:
+func take_damage(amount: int, from_direction: float, heavy: bool = false, launch: bool = false, reflected: bool = false) -> void:
 	if state == State.DEFEATED:
 		return
 	# Guarding blocks the player's sword completely.
@@ -494,8 +504,9 @@ func take_damage(amount: int, from_direction: float, heavy: bool = false, launch
 		if sfx != null and sfx.has_method("play_block"):
 			sfx.play_block()
 		return
-	# Stunned: vulnerable, double damage.
-	if state == State.STUNNED:
+	# Stunned: vulnerable, double damage — except for a reflected
+	# arrow, which always deals a flat 1 (the player's chosen rule).
+	if state == State.STUNNED and not reflected:
 		amount *= 2
 	health -= amount
 	_update_hp_label()

@@ -40,6 +40,13 @@ var boss_frame_y_offset: float = 0.0
 var _shake_strength: float = 0.0
 var _shake_timer: float = 0.0
 var _base_position: Vector2 = Vector2(640, 360)
+# Grounded follow (2026-12-12): the camera's vertical target is the
+# height of the floor the player stands on, not the player's live Y,
+# so jumps and double jumps no longer bob the whole view (and the
+# parallax backdrop with it). Updated only while grounded or
+# climbing; the fall/rise catch in _process still follows long
+# drops and launches so the player never leaves the frame.
+var _grounded_y: float = 632.0
 
 func _ready() -> void:
 	_base_position = position
@@ -55,12 +62,27 @@ func _process(delta: float) -> void:
 	var enemy: Node2D = get_tree().get_first_node_in_group("enemy")
 	var target: Vector2 = Vector2(640, 360)
 	if player != null:
-		target = player.global_position
+		target.x = player.global_position.x
 		# If an enemy is close, frame the fight, not just the player.
+		# Horizontal only: letting the midpoint drive Y too made the
+		# view bob whenever either combatant jumped.
 		if enemy != null:
 			var distance: float = absf(enemy.global_position.x - player.global_position.x)
 			if distance < 400.0:
-				target = (player.global_position + enemy.global_position) * 0.5
+				target.x = (player.global_position.x + enemy.global_position.x) * 0.5
+		# Vertical target = grounded height (see _grounded_y above).
+		var body: CharacterBody2D = player as CharacterBody2D
+		if body != null and (body.is_on_floor() or body.get("is_climbing") == true):
+			_grounded_y = lerpf(_grounded_y, player.global_position.y, clampf(delta * 5.0, 0.0, 1.0))
+		target.y = _grounded_y
+		# Fall/rise catch: a long drop or launch still pulls the
+		# camera along once the player is 320px from the grounded
+		# line, so they never fall out of frame. A double jump
+		# (~188px) stays well inside the band and never moves it.
+		if player.global_position.y > target.y + 320.0:
+			target.y = player.global_position.y - 320.0
+		elif player.global_position.y < target.y - 320.0:
+			target.y = player.global_position.y + 320.0
 	# Clamp to the level, in CURRENT-zoom view units: half the viewport
 	# is 640/zoom wide and 360/zoom tall, so the clamp edges move with
 	# the zoom. At zoom 1.0 these reduce to the original 640 / -60..360.

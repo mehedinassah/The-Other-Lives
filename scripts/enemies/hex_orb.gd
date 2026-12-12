@@ -54,7 +54,8 @@ func _burst_at(pos: Vector2, body: Node2D) -> void:
 	var player: Node = get_tree().get_first_node_in_group("player")
 	if body == player and player.has_method("take_damage"):
 		var direction: float = 1.0 if player.global_position.x >= pos.x else -1.0
-		player.take_damage(damage, direction)
+		# Ranged hit: parrying the orb must not stun the hexer.
+		player.take_damage(damage, direction, true)
 	var fx: Node = get_tree().get_first_node_in_group("impact_fx")
 	if fx != null and fx.has_method("burst"):
 		fx.burst(pos, Color(0.9, 0.5, 1.0, 1), 10, 200.0)
