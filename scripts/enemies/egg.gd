@@ -74,7 +74,8 @@ func _burst_at(pos: Vector2) -> void:
 		var player_centre: Vector2 = player.global_position + Vector2(0, -24)
 		if pos.distance_to(player_centre) <= burst_radius:
 			var direction: float = 1.0 if player.global_position.x >= pos.x else -1.0
-			player.take_damage(damage, direction)
+			# Ranged hit: parrying the burst must not stun the flyer.
+			player.take_damage(damage, direction, true)
 	# Sparks + shake.
 	var fx: Node = get_tree().get_first_node_in_group("impact_fx")
 	if fx != null and fx.has_method("burst"):

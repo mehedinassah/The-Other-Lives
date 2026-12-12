@@ -30,7 +30,12 @@ class_name Archer
 @export var fire_cooldown: float = 1.2
 @export var retreat_speed: float = 100.0
 @export var retreat_range: float = 220.0
-@export var arrow_speed: float = 520.0
+# Halved from 520 (2026-12-09, Publishable Feel): at 520 px/s the
+# arrow outran the player (run 190) and the flight time at combat
+# range was too short to dodge after the shot left the bow, so the
+# arrow felt locked on. Arash's bolt is untouched - its 520 px/s
+# lives in transformation.gd, not here.
+@export var arrow_speed: float = 260.0
 @export var arrow_gravity: float = 500.0
 @export var arrow_range: float = 700.0
 # Ledge the archer retreats along. 0 / 0 means "derive from the spawn
@@ -142,12 +147,22 @@ func _physics_process(delta: float) -> void:
 	if global_position.y > 900.0 and state != State.DEFEATED:
 		_respawn()
 		return
+	if _dodge_passable:
+		# The player's dash disables this enemy's shape so Arash
+		# can pass through — but a disabled shape also removes
+		# the floor under it. Hold vertical motion while passable,
+		# or gravity would sink the enemy through the floor for
+		# the length of the dash. Gravity is guarded below, and
+		# the corpse-settle check is skipped while passable.
+		velocity.y = 0.0
 	if state == State.DEFEATED:
 		# Stay dead until the player respawns at a checkpoint.
 		if _corpse_settled:
 			return
 		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
-		if not is_on_floor():
+		if _dodge_passable:
+			velocity.y = 0.0
+		elif not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		elif absf(velocity.x) < 5.0:
 			# Settled on the floor: stop blocking the player and stop
@@ -162,7 +177,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		move_and_slide()
 		return
-	if not is_on_floor():
+	if not is_on_floor() and not _dodge_passable:
 		velocity.y += get_gravity().y * delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta

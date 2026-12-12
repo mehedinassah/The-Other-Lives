@@ -115,10 +115,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("take_hit"):
 		# Player: take_hit reports the outcome, so a perfect parry
 		# can reflect an arcing arrow instead of deleting it.
-		result = body.take_hit(damage, direction)
-	elif body is Enemy or body is Archer:
-		# Swordsman / archer: pass the reflected flag so a reflected
-		# arrow deals a flat 1 damage (no stun doubling, see below).
+		# Ranged hit: parrying the arrow reflects it, no caster stun.
+		result = body.take_hit(damage, direction, true)
+	elif _accepts_reflected(body):
+		# Swordsman / archer (and subclasses like the shambler): pass
+		# the reflected flag so a reflected arrow deals a flat 1
+		# damage (no stun doubling).
 		body.take_damage(damage, direction, false, false, is_reflected)
 	else:
 		body.take_damage(damage, direction)
@@ -140,3 +142,18 @@ func _on_body_entered(body: Node2D) -> void:
 	# (gravity_strength == 0) keeps piercing.
 	if gravity_strength > 0.0:
 		queue_free()
+
+# True for the swordsman/archer scripts (and subclasses), whose
+# take_damage accepts the reflected flag. Checked by script path,
+# NOT with `body is Enemy or body is Archer`: naming those classes
+# here creates a cyclic load — archer.gd preloads arrow.tscn, which
+# attaches this script, which would need archer.gd compiled first —
+# and Godot fails the scene with "Parse Error: Busy".
+func _accepts_reflected(body: Node2D) -> bool:
+	var script: Script = body.get_script() as Script
+	while script != null:
+		var path: String = script.resource_path
+		if path.ends_with("enemies/enemy.gd") or path.ends_with("enemies/archer.gd"):
+			return true
+		script = script.get_base_script()
+	return false

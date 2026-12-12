@@ -7,7 +7,19 @@ class_name Player
 # Arash transformation, health/gold/checkpoints and the full level reset on
 # respawn are all preserved. What changed:
 #
-# - Walk -> Run: hold a direction ~0.25s, walk (90) becomes run (190).
+# - Walk -> Run: hold a direction ~0.2s, walk (120) becomes run (240).
+#   Phase 1 movement feel (2026-12-09): measured in-game (see
+#   files/verification-publishable-feel-phase1/). Walk 90->120, run
+#   190->240, accel 1400->2000, friction 1800->2600, turn 4200->5200,
+#   run delay 0.25->0.20. Time-to-run 0.37s->0.30s, stop 8.5px->9.2px,
+#   turn drift 6.0px->7.7px. Run 240 is the fastest speed that keeps
+#   the 400px BridgeLong void unskippable: worst case (coyote +
+#   double jump + air dash) reaches ~381px vs the 400px void. Run 260
+#   reaches ~406px and run 280's double jump ALONE reaches 424.7px —
+#   both would let a skilled player skip the bridge entirely, so the
+#   speed is capped here instead of redesigning the void. Jump
+#   velocity (-420) and gravity (980) are UNCHANGED: single jump
+#   93.6px, double jump 187.1px, all vertical clearances preserved.
 # - DASH replaces the old dodge (Shift or K). 0.18s, 420 px/s, 0.45s
 #   cooldown, i-frames for the first 0.12s (no damage, replacing the old
 #   dodge half-damage rule), ghost-trail afterimages, dust, squash/stretch.
@@ -62,20 +74,26 @@ class_name Player
 #   hurt: HURT_TEX (exists). idle/walk/run/attack_1/attack_2/jump/fall/
 #   crouch/dead all exist as hero frames.
 
-@export var walk_speed: float = 90.0
-@export var run_speed: float = 190.0
-@export var run_delay: float = 0.25
+@export var walk_speed: float = 120.0
+@export var run_speed: float = 240.0
+@export var run_delay: float = 0.20
 @export var jump_velocity: float = -420.0
-@export var acceleration: float = 1400.0
-@export var friction: float = 1800.0
+@export var acceleration: float = 2000.0
+@export var friction: float = 2600.0
 @export var attack_cooldown: float = 0.35
 @export var attack_duration: float = 0.15
 @export var heavy_cooldown: float = 0.6
 @export var heavy_duration: float = 0.25
-@export var dash_speed: float = 420.0
-@export var dash_time: float = 0.18
+@export var dash_speed: float = 600.0
+@export var dash_time: float = 0.20
 @export var dash_cooldown: float = 0.45
 @export var dash_iframes: float = 0.12
+# Ledge mantle: the highest a ledge can be above Arash's feet
+# and still be climbed onto (he is 48px tall).
+@export var mantle_height: float = 40.0
+# Drop-through: how long floor snap stays off after dropping
+# through a one-way platform, so it cannot re-grab him.
+@export var drop_through_time: float = 0.25
 @export var spin_cooldown: float = 0.8
 @export var spin_duration: float = 0.3
 @export var combo_window: float = 0.45
@@ -86,6 +104,10 @@ class_name Player
 @export var air_parries_per_jump: int = 1
 @export var air_block_fall_speed: float = 120.0
 @export var air_parry_bounce: float = 200.0
+@export var turn_acceleration: float = 5200.0
+@export var jump_buffer_time: float = 0.12
+@export var coyote_time: float = 0.1
+@export var dash_buffer_time: float = 0.12
 @export var max_health: int = 5
 
 enum AttackType { HORIZONTAL, UPWARD, DOWNWARD, HEAVY }
@@ -204,6 +226,8 @@ var _sword_was_active: bool = false
 var _combo_count: int = 0
 var _combo_timer: float = 0.0
 var _dash_timer: float = 0.0
+var _mantle_cooldown_timer: float = 0.0
+var _drop_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_direction: float = 1.0
 var _dash_forward: bool = true
@@ -213,6 +237,9 @@ var _spin_cooldown_timer: float = 0.0
 var _spin_rehit_timer: float = 0.0
 var _move_hold_timer: float = 0.0
 var _is_running: bool = false
+var _jump_buffer_timer: float = 0.0
+var _coyote_timer: float = 0.0
+var _dash_buffer_timer: float = 0.0
 var _invuln_timer: float = 0.0
 var _flash_timer: float = 0.0
 var _block_timer: float = 1.0
@@ -236,6 +263,21 @@ var _hit_bodies: Array = []
 var _spawn_position: Vector2 = Vector2.ZERO
 var _squash_scale: Vector2 = Vector2.ONE
 var _squash_tween: Tween = null
+# Stage 1 climbing (vertical traversal prototype, 2026-12-09). Minimal
+# additions only: a climbing state, the nearby-Climbable list the
+# Climbable areas register into, and the climb/dismount helpers.
+# Physics values (walk/run/jump/gravity/dash) are untouched.
+var is_climbing: bool = false
+var _climbable: Climbable = null
+var _nearby_climbables: Array = []
+var _climb_moving: bool = false
+# Stage 1 climbing: the Space key's own edge, tracked every frame.
+# W and Space share the "jump" action, so a player HOLDING W to climb
+# gets no is_action_just_pressed("jump") when they press Space (the
+# action never transitions) — the jump-off would silently fail. The
+# Space edge is the reliable signal; it is updated at the end of
+# _physics_process and reset on death/respawn.
+var _space_was_pressed: bool = false
 # Code-created nodes (keeps the .tscn diff at zero — the Player subtree in
 # player.tscn / threshold.tscn is untouched).
 var _cape_anchor: Marker2D = null
@@ -318,6 +360,128 @@ func _build_secondary_nodes() -> void:
 func is_attacking() -> bool:
 	return _attack_timer > 0.0 or is_spinning
 
+# ---------------- Stage 1 climbing ----------------
+# The Climbable areas call register/unregister on body enter/exit.
+# Entry rule (the Up/jump conflict): W and Up share the "jump" action
+# with Space, so the PHYSICAL key decides — W or Up while overlapping
+# a Climbable starts climbing, Space always jumps. Down (crouch) while
+# standing at the TOP of a Climbable starts a descent instead of
+# crouching. Away from any Climbable, every key behaves as before.
+func register_climbable(c: Climbable) -> void:
+	if c != null and not _nearby_climbables.has(c):
+		_nearby_climbables.append(c)
+
+func unregister_climbable(c: Climbable) -> void:
+	_nearby_climbables.erase(c)
+	if _climbable == c:
+		# Left the area mid-climb (should not happen — the player is
+		# clamped inside it — but never leave a dangling reference).
+		_exit_climb()
+
+func _best_climbable() -> Climbable:
+	var best: Climbable = null
+	var best_d: float = 1e9
+	for c in _nearby_climbables:
+		if not is_instance_valid(c):
+			continue
+		var d: float = absf(float(c.global_position.x) - global_position.x)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+func _climb_key_pressed() -> bool:
+	# The vertical keys only: W or Up arrow. Space is deliberately
+	# NOT here — Space always jumps, even next to a ladder.
+	return Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
+
+func _start_climb(c: Climbable) -> void:
+	is_climbing = true
+	_climbable = c
+	_climb_moving = false
+	is_dashing = false
+	is_spinning = false
+	is_blocking = false
+	is_crouching = false
+	_attack_queued = false
+	_attack_timer = 0.0
+	_end_attack()
+	_end_spin()
+	_set_enemies_passable(false)
+	velocity = Vector2.ZERO
+	_jump_buffer_timer = 0.0
+	_dash_buffer_timer = 0.0
+
+func _exit_climb() -> void:
+	is_climbing = false
+	_climbable = null
+	_climb_moving = false
+	velocity.y = 0.0
+
+func _dismount_top() -> void:
+	if _climbable == null:
+		_exit_climb()
+		return
+	var p: Vector2 = _climbable.dismount_top_position()
+	_exit_climb()
+	global_position = p
+	velocity = Vector2.ZERO
+	# The Up press that triggered the dismount also set the jump
+	# buffer — eat it, or the player hops off the floor on arrival.
+	_jump_buffer_timer = 0.0
+
+func _dismount_bottom() -> void:
+	if _climbable == null:
+		_exit_climb()
+		return
+	var p: Vector2 = _climbable.dismount_bottom_position()
+	_exit_climb()
+	global_position = p
+	velocity = Vector2.ZERO
+	_jump_buffer_timer = 0.0
+
+func _process_climbing(delta: float) -> void:
+	# Gravity stays off while climbing: velocity is zeroed and the
+	# position is moved directly, so releasing Up/Down hangs the
+	# player perfectly still (no slide, no drift).
+	if _climbable == null or not is_instance_valid(_climbable):
+		_exit_climb()
+		return
+	var c: Climbable = _climbable
+	global_position.x = move_toward(global_position.x, c.global_position.x, 600.0 * delta)
+	velocity.x = 0.0
+	velocity.y = 0.0
+	# Jump off mid-climb: Space (W/Up climb; Space always jumps).
+	# Uses the Space key's OWN edge (see _space_was_pressed), not
+	# is_action_just_pressed("jump"): W and Space share the "jump"
+	# action, so a player holding W to climb gets no just_pressed when
+	# they press Space, and the jump-off would silently fail.
+	if Input.is_physical_key_pressed(KEY_SPACE) and not _space_was_pressed:
+		_jump_buffer_timer = 0.0
+		_exit_climb()
+		velocity.y = jump_velocity
+		_jumps_used = 1
+		var dir: float = Input.get_axis("move_left", "move_right")
+		velocity.x = dir * 120.0
+		return
+	var top_y: float = c.top_y()
+	var bottom_y: float = c.bottom_y()
+	var up: bool = _climb_key_pressed()
+	var down: bool = Input.is_action_pressed("crouch")
+	_climb_moving = up or down
+	if up and global_position.y <= top_y + 2.0:
+		_dismount_top()
+		return
+	if down and global_position.y >= bottom_y - 2.0:
+		_dismount_bottom()
+		return
+	var vy: float = 0.0
+	if up:
+		vy = -c.climb_speed
+	elif down:
+		vy = c.climb_speed
+	global_position.y = clampf(global_position.y + vy * delta, top_y, bottom_y)
+
 func _has_transformation() -> bool:
 	return transformation != null and transformation.has_method("is_transformed")
 
@@ -362,6 +526,7 @@ func _physics_process(delta: float) -> void:
 	if was_on_floor:
 		_jumps_used = 0
 		_air_parries_used = 0
+		_coyote_timer = coyote_time
 	if not was_on_floor:
 		velocity.y += get_gravity().y * delta
 		_fall_velocity = velocity.y
@@ -374,10 +539,21 @@ func _physics_process(delta: float) -> void:
 			_combo_count = 0
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer -= delta
+	if _jump_buffer_timer > 0.0:
+		_jump_buffer_timer -= delta
+	if _coyote_timer > 0.0:
+		_coyote_timer -= delta
+	if _dash_buffer_timer > 0.0:
+		_dash_buffer_timer -= delta
 	if _spin_cooldown_timer > 0.0:
 		_spin_cooldown_timer -= delta
 	if _block_cooldown_timer > 0.0:
 		_block_cooldown_timer -= delta
+	if _mantle_cooldown_timer > 0.0:
+		_mantle_cooldown_timer -= delta
+	if _drop_timer > 0.0:
+		_drop_timer -= delta
+	floor_snap_length = 0.0 if _drop_timer > 0.0 else 0.1
 	if _invuln_timer > 0.0:
 		_invuln_timer -= delta
 	if _land_timer > 0.0:
@@ -413,7 +589,8 @@ func _physics_process(delta: float) -> void:
 
 	# Phase 2 - transform (F). Costs Vessel energy, drains while
 	# transformed, reverts automatically at 0. Press F again to revert.
-	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching and _has_transformation():
+	# Stage 1 climbing: no transforming mid-climb.
+	if Input.is_action_just_pressed("transform") and not is_blocking and not is_crouching and not is_climbing and _has_transformation():
 		if transformation.is_transformed():
 			transformation.revert()
 		else:
@@ -422,7 +599,28 @@ func _physics_process(delta: float) -> void:
 				_show_transform_fx(arash)
 	_update_vessel_label()
 
-	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dashing and not is_spinning and not is_blocking
+	# Input buffering (Issue 8): record jump/dash presses here, before
+	# the dash/spin/movement chain, so a press is never lost just
+	# because it happened mid-dash, mid-spin, or a few frames before
+	# landing. _try_jump() and the dash check below consume the buffers
+	# when the action can actually fire.
+	if Input.is_action_just_pressed("jump"):
+		_jump_buffer_timer = jump_buffer_time
+	if Input.is_action_just_pressed("dash"):
+		_dash_buffer_timer = dash_buffer_time
+
+	# Stage 1 drop-through: Down + Jump while standing on a one-way
+	# drop-through platform drops through it instead of jumping. The
+	# platform (group "drop_through_platform") owns the shape toggle;
+	# this only fires it and eats the jump buffer so no jump follows.
+	if Input.is_action_just_pressed("jump") and Input.is_action_pressed("crouch") and is_on_floor() and not is_climbing:
+		for p in get_tree().get_nodes_in_group("drop_through_platform"):
+			if p.has_method("is_player_on_top") and p.is_player_on_top():
+				p.drop_through()
+				_jump_buffer_timer = 0.0
+				break
+
+	is_crouching = Input.is_action_pressed("crouch") and is_on_floor() and not is_dashing and not is_spinning and not is_blocking and not is_climbing
 	_update_collision_shape()
 
 	# Block - hold L or right mouse, max 1 second. Pressing block starts
@@ -434,7 +632,8 @@ func _physics_process(delta: float) -> void:
 	# air_parries_per_jump per jump. _was_blocking keeps a block that
 	# already started alive, so starting an air block doesn't end it
 	# on the very next frame once _air_parries_used has been spent.
-	var want_block: bool = Input.is_action_pressed("block") and not is_dashing and not is_spinning and not is_crouching and _block_cooldown_timer <= 0.0 and (_was_blocking or is_on_floor() or _air_parries_used < air_parries_per_jump)
+	# Climbing still blocks: no block while on a ladder/chain.
+	var want_block: bool = Input.is_action_pressed("block") and not is_dashing and not is_spinning and not is_crouching and not is_climbing and _block_cooldown_timer <= 0.0 and (_was_blocking or is_on_floor() or _air_parries_used < air_parries_per_jump)
 	if want_block:
 		if not _was_blocking:
 			_block_timer = block_max_time
@@ -469,7 +668,7 @@ func _physics_process(delta: float) -> void:
 
 	# Spin attack (Shift + Left Click) has priority over a normal attack.
 	# It also wins right after a dash, while Shift is still held.
-	if Input.is_action_just_pressed("attack") and Input.is_action_pressed("dash") and _spin_cooldown_timer <= 0.0 and not is_blocking and not is_spinning:
+	if Input.is_action_just_pressed("attack") and Input.is_action_pressed("dash") and _spin_cooldown_timer <= 0.0 and not is_blocking and not is_spinning and not is_climbing:
 		_start_spin()
 
 	# Dash cancel into a normal attack (first 60% of the dash). Shift
@@ -480,12 +679,33 @@ func _physics_process(delta: float) -> void:
 		_start_attack()
 
 	# Dash (Shift or K). Not while blocking. Cancels out of an attack
-	# only inside the cancel window; otherwise the dash press is dropped.
-	if Input.is_action_just_pressed("dash") and _dash_cooldown_timer <= 0.0 and not is_dashing and not is_spinning and not is_blocking and not is_crouching:
+	# only inside the cancel window. The press is buffered (Issue 8):
+	# a dash pressed during the 0.45s cooldown, or during an attack
+	# before its cancel window, fires as soon as a dash can start
+	# instead of being dropped. Dashing from a crouch is allowed (the
+	# old `not is_crouching` gate ate the press).
+	if _dash_buffer_timer > 0.0 and _dash_cooldown_timer <= 0.0 and not is_dashing and not is_spinning and not is_blocking and not is_climbing:
 		if not is_attacking() or _in_cancel_window():
 			_start_dash()
+			_dash_buffer_timer = 0.0
 
-	if is_dashing:
+	# Stage 1 climbing entry: W/Up near a Climbable climbs (the
+	# physical key decides — see _climb_key_pressed), Down at the TOP
+	# of a Climbable starts a descent. Space always jumps. No
+	# Climbable nearby = everything behaves exactly as before.
+	if not is_climbing and not is_dashing and not is_spinning and not is_attacking():
+		var climb_candidate: Climbable = _best_climbable()
+		if climb_candidate != null and Input.is_action_just_pressed("jump") and _climb_key_pressed():
+			# Grounded, or in the air below the top (jump up and grab).
+			if is_on_floor() or global_position.y > climb_candidate.top_y():
+				_start_climb(climb_candidate)
+				_jump_buffer_timer = 0.0
+		elif climb_candidate != null and is_on_floor() and Input.is_action_just_pressed("crouch") and global_position.y < climb_candidate.top_y() + 40.0:
+			_start_climb(climb_candidate)
+
+	if is_climbing:
+		_process_climbing(delta)
+	elif is_dashing:
 		_dash_timer -= delta
 		var dash_t: float = clampf(1.0 - (_dash_timer / dash_time), 0.0, 1.0)
 		velocity.x = _dash_direction * dash_speed * (1.0 - dash_t * dash_t * 0.6)
@@ -498,6 +718,8 @@ func _physics_process(delta: float) -> void:
 			velocity.x *= 0.3
 			_squash(Vector2(0.85, 1.15), 0.1)
 			_set_enemies_passable(false)
+			# A jump pressed during the dash fires now (Issue 8).
+			_try_jump()
 	elif is_spinning:
 		_spin_timer -= delta
 		velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
@@ -508,22 +730,26 @@ func _physics_process(delta: float) -> void:
 			_spin_recheck_overlaps()
 		if _spin_timer <= 0.0:
 			_end_spin()
+			# A jump pressed during the spin fires now (Issue 8).
+			_try_jump()
 	else:
-		if Input.is_action_just_pressed("jump") and not is_blocking and not is_crouching:
-			if is_on_floor():
-				velocity.y = jump_velocity
-				_jumps_used = 1
-			elif _jumps_used < 2:
-				# Double jump: press jump again in mid-air (W / Space / Up,
-				# in any combination — they all feed the "jump" action).
-				velocity.y = jump_velocity
-				_jumps_used = 2
-				var dj_fx: Node = _fx()
-				if dj_fx != null and dj_fx.has_method("burst"):
-					dj_fx.burst(global_position + Vector2(0, -8), Color(0.85, 0.9, 1.0), 10, 160)
-				var dj_sfx: Node = _sfx()
-				if dj_sfx != null and dj_sfx.has_method("play_jump"):
-					dj_sfx.play_jump()
+		# Drop through a one-way platform (Dead Cells style): hold
+		# Down and press Jump while standing on one. The 4px nudge
+		# puts his feet below the platform's top surface, and a
+		# one-way shape only collides from above, so he falls
+		# through instead of landing back on it. On solid ground
+		# Down + Jump is just a normal jump.
+		if is_on_floor() and Input.is_action_pressed("crouch") and _jump_buffer_timer > 0.0 and _standing_on_one_way():
+			_drop_timer = drop_through_time
+			_jump_buffer_timer = 0.0
+			position.y += 4.0
+			velocity.y = 60.0
+		else:
+			# Jump (buffered, Issue 8): _try_jump() fires a press made up
+			# to 0.12s ago, from the floor, in coyote time, or as the
+			# double jump — and jumping from a crouch is allowed (the old
+			# `not is_crouching` gate ate the press).
+			_try_jump()
 		var direction: float = Input.get_axis("move_left", "move_right")
 		if is_blocking:
 			# Blocking: slow shuffle at 30% walk speed, no run, no attack.
@@ -533,13 +759,24 @@ func _physics_process(delta: float) -> void:
 		elif is_crouching:
 			velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 		elif direction != 0.0:
-			# Walk -> Run: hold a direction ~0.25s to start running.
+			# Walk -> Run: hold a direction ~0.2s to start running.
 			_move_hold_timer += delta
 			_is_running = _move_hold_timer >= run_delay
 			var move_speed: float = run_speed if _is_running else walk_speed
 			if _is_transformed():
 				move_speed = transformation.current_identity.speed
-			velocity.x = move_toward(velocity.x, direction * move_speed, acceleration * delta)
+			# Turning around (Issue 7): when the input opposes the
+			# current velocity, accelerate much harder. At the plain
+			# 2000 px/s^2 the character slides ~14px the wrong way and
+			# needs ~0.24s to reach full speed the other way, which
+			# reads as "stuck" when running backwards. The turn
+			# acceleration (5200) cuts that to ~0.18s with ~8px of
+			# wrong-way drift (measured in-game, Phase 1 metrics),
+			# and D->A behaves exactly like A->D.
+			var accel: float = acceleration
+			if velocity.x != 0.0 and signf(direction) != signf(velocity.x):
+				accel = turn_acceleration
+			velocity.x = move_toward(velocity.x, direction * move_speed, accel * delta)
 			facing = 1.0 if direction > 0.0 else -1.0
 		else:
 			_move_hold_timer = 0.0
@@ -561,6 +798,7 @@ func _physics_process(delta: float) -> void:
 
 	_was_in_air = not was_on_floor
 	move_and_slide()
+	_try_mantle()
 
 	if _was_in_air and is_on_floor():
 		_air_parries_used = 0
@@ -570,6 +808,10 @@ func _physics_process(delta: float) -> void:
 
 	_sync_cloth_anchors()
 	_update_animation(delta)
+	# Stage 1 climbing: track the Space key's edge for the jump-off
+	# (see _space_was_pressed). Updated here, after the climbing
+	# branch has read it, so the edge is exactly one frame wide.
+	_space_was_pressed = Input.is_physical_key_pressed(KEY_SPACE)
 
 func _sync_cloth_anchors() -> void:
 	# The cape/sash anchors live on the player's back; they must flip
@@ -692,6 +934,14 @@ func _update_animation(delta: float) -> void:
 		# low); the old 360 rotation tween is gone — it would double the
 		# turn. _frames_for gives Arash its own set while transformed.
 		_play_frames(_frames_for("spin", SPIN_FRAMES), 0.055, delta, "spin_attack")
+	elif is_climbing:
+		# Stage 1 climbing: no dedicated climb frames exist (see the
+		# Stage 1 report). Cycle the idle frames slowly while moving,
+		# hold the first idle frame while hanging still.
+		if _climb_moving:
+			_play_frames(IDLE_FRAMES, 0.12, delta, "climb")
+		else:
+			sprite.texture = IDLE_TEX
 	elif _attack_timer > 0.0:
 		if _is_transformed():
 			sprite.texture = _identity_texture("attack") if _identity_texture("attack") != null else ATTACK_TEX
@@ -778,6 +1028,81 @@ func _fire_identity_attack() -> void:
 	var sfx: Node = _sfx()
 	if sfx != null and sfx.has_method("play_swing"):
 		sfx.play_swing()
+
+# ---------------- Jump buffering / coyote time (Issue 8) ----------------
+func _try_jump() -> void:
+	# Fire a buffered jump if one can happen now. Called every frame
+	# from normal movement, and once when a dash/spin ends, so a press
+	# is honoured on the frame it becomes possible instead of being
+	# dropped. Blocking deliberately still gates the jump — but the
+	# buffer is NOT consumed while blocking, so releasing block within
+	# the 0.12s window still jumps. Ground-jump behaviour (no FX) and
+	# double-jump behaviour (burst + sound) are unchanged.
+	if _jump_buffer_timer <= 0.0 or is_blocking:
+		return
+	if (is_on_floor() or _coyote_timer > 0.0) and _jumps_used == 0:
+		# Ground jump, or coyote jump just after walking off a ledge.
+		velocity.y = jump_velocity
+		_jumps_used = 1
+		_coyote_timer = 0.0
+		_jump_buffer_timer = 0.0
+	elif _jumps_used < 2:
+		# Double jump: press jump again in mid-air (W / Space / Up,
+		# in any combination — they all feed the "jump" action).
+		velocity.y = jump_velocity
+		_jumps_used = 2
+		_jump_buffer_timer = 0.0
+		var dj_fx: Node = _fx()
+		if dj_fx != null and dj_fx.has_method("burst"):
+			dj_fx.burst(global_position + Vector2(0, -8), Color(0.85, 0.9, 1.0), 10, 160)
+		var dj_sfx: Node = _sfx()
+		if dj_sfx != null and dj_sfx.has_method("play_jump"):
+			dj_sfx.play_jump()
+
+# One-way platform underfoot? The floor from the last
+# move_and_slide is in group "one_way_platform" (every floating
+# platform in threshold.tscn). Used for Down + Jump drop-through.
+func _standing_on_one_way() -> bool:
+	for i in get_slide_collision_count():
+		var collider: Node = get_slide_collision(i).get_collider()
+		if collider != null and collider.is_in_group("one_way_platform"):
+			return true
+	return false
+
+# Ledge mantle (auto-climb): in the air, pressed against a wall, and
+# holding toward it — if the ledge top is within mantle_height above
+# his feet, pull him up onto it. No extra button; holding toward the
+# ledge is the intent. Only while falling or at the jump apex, so a
+# fast upward jump that would clear the ledge anyway is left alone.
+func _try_mantle() -> void:
+	if is_on_floor() or is_dashing or is_spinning or is_dead:
+		return
+	if _mantle_cooldown_timer > 0.0 or velocity.y < -50.0:
+		return
+	if not is_on_wall():
+		return
+	var dir: float = Input.get_axis("move_left", "move_right")
+	if dir == 0.0:
+		return
+	if signf(dir) != -signf(get_wall_normal().x):
+		return
+	# Step up in 8px increments: the first height where moving
+	# forward is free is the ledge top — pull up onto it. If moving
+	# up itself is blocked (overhang / ceiling), there is no mantle.
+	var step: float = 8.0
+	var steps: int = int(mantle_height / step)
+	for i in range(1, steps + 1):
+		var up: Vector2 = Vector2(0, -step * float(i))
+		if test_move(global_transform, up):
+			return
+		var raised: Transform2D = global_transform.translated(up)
+		if test_move(raised, Vector2(dir * 20.0, 0.0)):
+			continue
+		global_position += up + Vector2(dir * 20.0, 0.0)
+		velocity.y = 0.0
+		_mantle_cooldown_timer = 0.35
+		_spawn_dust()
+		return
 
 # ---------------- Dash ----------------
 func _start_dash() -> void:
@@ -928,6 +1253,21 @@ func _end_attack() -> void:
 func _on_sword_body_entered(body: Node2D) -> void:
 	if body in _hit_bodies:
 		return
+	# Phase 2 (Publishable Feel): breakable doors. A door has
+	# hit_by_sword() instead of take_damage() (so arrows, enemy attacks
+	# and Arash's bolt can never break one by accident). A sword hit
+	# breaks it outright; the door plays its own break FX (debris,
+	# sound, shake, hit-stop), so this returns early after marking the
+	# swing a hit (no whiff penalty). The SwordArea only monitors
+	# during active swing/spin frames, so walking up to a door never
+	# breaks it. The downward-slash bounce still applies.
+	if body.has_method("hit_by_sword"):
+		_hit_bodies.append(body)
+		_attack_hit = true
+		body.hit_by_sword(_attack_damage, facing)
+		if _attack_type == AttackType.DOWNWARD:
+			velocity.y = -200.0
+		return
 	if not body.has_method("take_damage"):
 		return
 	_hit_bodies.append(body)
@@ -994,7 +1334,16 @@ func _start_spin() -> void:
 	sword_area.position = Vector2(0, -24)
 	sword_area.scale = Vector2(2.2, 2.2)
 	sword_area.monitoring = true
-	sword_visual.visible = true
+	# The sword visual stays HIDDEN during the spin (gameplay fix
+	# 2026-12-08). It is a child of SwordArea, so the 2.2x hitbox
+	# scale stretched the 40px katana into an 88px giant straight
+	# sword on every Shift+click — and on any click while Shift was
+	# still held after a dash, which is why it showed up on plain
+	# left clicks. The 4 spin frames already draw the blade in every
+	# direction and the arc VFX marks the spin's reach, so the
+	# separate visual only duplicated the blade at the wrong size.
+	# Hitbox, damage, timing and the spin itself are unchanged.
+	sword_visual.visible = false
 	_squash(Vector2(0.9, 1.1), 0.1)
 	_camera_shake(2.0, 0.2)
 	_spawn_arc_vfx(global_position + Vector2(0, -24), 44.0, Color(0.75, 0.9, 1.0, 0.9))
@@ -1045,19 +1394,28 @@ func _block_end_fx() -> void:
 	tw.tween_property(block_visual, "modulate:a", 0.0, 0.1)
 
 # ---------------- Taking damage ----------------
-func take_damage(amount: int, from_direction: float) -> void:
+# from_projectile marks ranged hits (arrows, hex orbs, egg bursts):
+# parrying one negates/reflects it but never stuns the caster, who
+# was never hit. Only a parried melee swing stuns the attacker.
+func take_damage(amount: int, from_direction: float, from_projectile: bool = false) -> void:
 	# Kept for every caller (enemies, hazards, projectiles): routes into
 	# the prompt's take_hit, which owns block / parry / i-frames / hurt.
-	take_hit(amount, from_direction)
+	take_hit(amount, from_direction, from_projectile)
 
-func take_hit(damage: int, from_direction: float) -> String:
+func take_hit(damage: int, from_direction: float, from_projectile: bool = false) -> String:
 	if is_dead:
 		return "dodged"
+	# Stage 1 climbing: a hit knocks the player off the climbable.
+	# Without this the hurt knockback would fight the climb snap and
+	# could leave the player hanging in mid-air with no floor.
+	if is_climbing:
+		_exit_climb()
 	# I-frames: dash (first 0.12s) and the post-respawn grace period.
 	if _invuln_timer > 0.0:
 		return "dodged"
 	# Perfect parry: block pressed within 0.18s of the hit, facing the
-	# attacker. No damage, PARRY! shows, attacker stunned for 1.5s.
+	# attacker. No damage, PARRY! shows; a parried melee swing also
+	# stuns the attacker for 1.5s (ranged hits never stun the caster).
 	if is_blocking and _parry_timer > 0.0 and facing == -from_direction:
 		parry_label.text = "PARRY!"
 		_parry_label_timer = 0.6
@@ -1071,7 +1429,8 @@ func take_hit(damage: int, from_direction: float) -> String:
 		if sfx != null and sfx.has_method("play_parry"):
 			sfx.play_parry()
 		_camera_shake(2.0, 0.12)
-		_stun_nearest_enemy(1.5)
+		if not from_projectile:
+			_stun_nearest_enemy(1.5)
 		if not is_on_floor():
 			# Air parry reward: small bounce + one air jump back, so a
 			# successful parry can save you instead of leaving you falling.
@@ -1138,6 +1497,10 @@ func _die() -> void:
 	is_dashing = false
 	is_spinning = false
 	is_blocking = false
+	# Stage 1 climbing: never die hanging on a ladder.
+	is_climbing = false
+	_climbable = null
+	_space_was_pressed = false
 	_set_enemies_passable(false)
 	_end_attack()
 	_end_spin()
@@ -1173,6 +1536,11 @@ func _respawn() -> void:
 	is_spinning = false
 	is_blocking = false
 	is_crouching = false
+	# Stage 1 climbing: respawn never hangs on a ladder.
+	is_climbing = false
+	_climbable = null
+	_space_was_pressed = false
+	_nearby_climbables.clear()
 	_set_enemies_passable(false)
 	# Killed enemies stay dead until the player respawns at a
 	# checkpoint: bring them all back at their posts. The Gatekeeper
@@ -1201,6 +1569,9 @@ func _respawn() -> void:
 	_invuln_timer = 1.0
 	_land_timer = 0.0
 	_jumps_used = 0
+	_jump_buffer_timer = 0.0
+	_dash_buffer_timer = 0.0
+	_coyote_timer = 0.0
 	_move_hold_timer = 0.0
 	_is_running = false
 	_squash_scale = Vector2.ONE

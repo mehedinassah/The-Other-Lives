@@ -53,8 +53,9 @@ class_name Enemy
 # machine resets modulate to this tint (never to plain white).
 @export var visual_tint: Color = Color(1, 1, 1, 1)
 # Which 7-frame sprite set this enemy draws from ("swordsman",
-# "shieldbearer" or "duelist"). The variant .tscn files set this; the
-# default is the plain swordsman. Unknown values fall back to swordsman.
+# "shieldbearer", "duelist" or "shambler"). The variant .tscn files set
+# this; the default is the plain swordsman. Unknown values fall back
+# to swordsman.
 @export var sprite_prefix: String = "swordsman"
 
 enum State { IDLE, DETECT, APPROACH, OBSERVE, PREPARE, ATTACK, RECOVER, GUARD, RETREAT, STAGGER, STUNNED, DEFEATED }
@@ -94,6 +95,13 @@ const DUEL_WINDUP_TEX: Texture2D = preload("res://assets/sprites/duelist_windup.
 const DUEL_STRIKE_TEX: Texture2D = preload("res://assets/sprites/duelist_strike.png")
 const DUEL_HURT_TEX: Texture2D = preload("res://assets/sprites/duelist_hurt.png")
 const DUEL_DEAD_TEX: Texture2D = preload("res://assets/sprites/duelist_dead.png")
+const SHAM_IDLE_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler.png")
+const SHAM_WALK_A_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_walk_a.png")
+const SHAM_WALK_B_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_walk_b.png")
+const SHAM_WINDUP_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_windup.png")
+const SHAM_STRIKE_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_strike.png")
+const SHAM_HURT_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_hurt.png")
+const SHAM_DEAD_TEX: Texture2D = preload("res://assets/sprites/enemies/shambler_dead.png")
 
 var health: int = 3
 var state: int = State.IDLE
@@ -175,6 +183,14 @@ func _ready() -> void:
 		STRIKE_TEX = DUEL_STRIKE_TEX
 		HURT_TEX = DUEL_HURT_TEX
 		DEAD_TEX = DUEL_DEAD_TEX
+	elif sprite_prefix == "shambler":
+		IDLE_TEX = SHAM_IDLE_TEX
+		WALK_A_TEX = SHAM_WALK_A_TEX
+		WALK_B_TEX = SHAM_WALK_B_TEX
+		WINDUP_TEX = SHAM_WINDUP_TEX
+		STRIKE_TEX = SHAM_STRIKE_TEX
+		HURT_TEX = SHAM_HURT_TEX
+		DEAD_TEX = SHAM_DEAD_TEX
 	_spawn_position = global_position
 	visual.modulate = visual_tint
 	attack_area.monitoring = false
@@ -195,13 +211,23 @@ func _physics_process(delta: float) -> void:
 	if global_position.y > 900.0 and state != State.DEFEATED:
 		_respawn()
 		return
+	if _dodge_passable:
+		# The player's dash disables this enemy's shape so Arash
+		# can pass through — but a disabled shape also removes
+		# the floor under it. Hold vertical motion while passable,
+		# or gravity would sink the enemy through the floor for
+		# the length of the dash. Gravity is guarded below, and
+		# the corpse-settle check is skipped while passable.
+		velocity.y = 0.0
 	if state == State.DEFEATED:
 		# Stay dead until the player respawns at a checkpoint: the
 		# corpse falls and settles, but never comes back on a timer.
 		if _corpse_settled:
 			return
 		velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
-		if not is_on_floor():
+		if _dodge_passable:
+			velocity.y = 0.0
+		elif not is_on_floor():
 			velocity.y += get_gravity().y * delta
 		elif absf(velocity.x) < 5.0:
 			# Settled on the floor: stop blocking the player and stop
@@ -216,7 +242,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 		move_and_slide()
 		return
-	if not is_on_floor():
+	if not is_on_floor() and not _dodge_passable:
 		velocity.y += get_gravity().y * delta
 	if _flash_timer > 0.0:
 		_flash_timer -= delta
