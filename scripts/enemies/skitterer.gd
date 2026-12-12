@@ -264,6 +264,18 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.OBSERVE, 0.4)
 
 	_update_animation(delta)
+	# Soft separation: if the player drops onto (or walks into) this
+	# enemy, step aside instead of sharing the same spot. Direction
+	# is away from the player's centre; stunned enemies stay put
+	# until they recover.
+	if _player != null and state != State.DEFEATED and state != State.STUNNED:
+		var sep_dx: float = global_position.x - _player.global_position.x
+		var sep_dy: float = global_position.y - _player.global_position.y
+		if absf(sep_dx) < 36.0 and absf(sep_dy) < 52.0:
+			var sep_dir: float = signf(sep_dx)
+			if sep_dir == 0.0:
+				sep_dir = 1.0 if visual.scale.x >= 0.0 else -1.0
+			velocity.x = sep_dir * 180.0
 	move_and_slide()
 
 func _player_is_grounded() -> bool:
